@@ -42,6 +42,9 @@ class AIGroup
     static AIGroup *FindMainGroup();
     static bool ReleaseResidents(const std::vector<std::string> &names);
     static bool RefreshPlayerShip(ATTRIBUTES *character, ATTRIBUTES *ship, int oldCharge);
+    // Drop actors whose ship entity no longer exists (boarding swap, capture,
+    // scripted removal). Such an actor can never regain a hull.
+    static void PruneHulllessShips();
     static float GetAttackHP(const char *pGroupName, float fDistance);
     static void SetXYZ_AY(const char *pGroupName, CVECTOR vPos, float _fAY);
     static bool Relocate(const char *groupName, float x, float z, float heading);

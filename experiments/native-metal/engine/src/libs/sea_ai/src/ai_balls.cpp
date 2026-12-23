@@ -286,8 +286,13 @@ void InitBallAerodynamics(BALL_PARAMS &ball, uint32_t laneGood, float timeRate)
     ball.airMassKg = std::max(0.05f, baseMass * massMul);
     ball.sectionAreaCm2 = std::max(1.0f, baseAreaCm2 * sectionScale);
     ball.airDragK = 0.5f * 1.225f * dragCd * (ball.sectionAreaCm2 * 1.0e-4f) / ball.airMassKg;
-    ball.airVel = BallWorldVelocity(ball, 0.0f, 1.0f);
-    ball.initialSpeedWorld = std::sqrt(std::max(1.0f, ~(ball.airVel * std::max(0.1f, timeRate))));
+    // Energy is referenced to the muzzle, but the drag state starts from the
+    // ball's current point of flight. airVel is not part of the save stream, so a
+    // ball restored mid-flight (fTime > 0) used to restart with its launch
+    // velocity and shoot upward again from mid-air.
+    const CVECTOR launchVel = BallWorldVelocity(ball, 0.0f, 1.0f);
+    ball.airVel = ball.fTime > 0.0f ? BallWorldVelocity(ball, ball.fTime, 1.0f) : launchVel;
+    ball.initialSpeedWorld = std::sqrt(std::max(1.0f, ~(launchVel * std::max(0.1f, timeRate))));
     ball.airVelReady = true;
 }
 
@@ -1256,6 +1261,10 @@ void AIBalls::Execute(uint32_t Delta_Time)
                         pBall->fDirX = pBall->waterVel.z / horiz;
                         pBall->fDirZ = pBall->waterVel.x / horiz;
                     }
+                    // The air integrator steps airVel, set once at launch. Resume it
+                    // from the damped underwater velocity, or the ball left the water
+                    // at full muzzle speed and all underwater drag was undone.
+                    pBall->airVel = pBall->waterVel;
                     const float waveY = static_cast<SEA_BASE *>(pSea)->WaveXZ(pBall->vPos.x, pBall->vPos.z);
                     core.Event(BALL_WATER_HIT, "lfff", pBall->iBallOwner, pBall->vPos.x, waveY, pBall->vPos.z);
                     static_cast<SEA_BASE *>(pSea)->StartImpactWave(pBall->vPos.x, pBall->vPos.z, 3.2f);

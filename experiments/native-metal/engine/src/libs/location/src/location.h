@@ -115,6 +115,10 @@ class Location : public Entity
     void Clip(PLANE *p, int32_t numPlanes, CVECTOR &cnt, float rad, bool (*fnc)(const CVECTOR *vtx, int32_t num));
 
     Lights *GetLights() const;
+    // Static models, for the minimap's overhead capture
+    int32_t StaticModelCount() const { return model.Models(); }
+    MODEL *StaticModel(int32_t index) { return model[index]; }
+    const char *StaticModelName(int32_t index) { return model.GetModelName(index); }
 #ifdef STORM_METAL_DYNAMIC_LIGHTING_BRIDGE
     void RenderMetalShadowCasters(bool includeStatic);
     bool HasBakedStaticEnvironment();

@@ -18,6 +18,8 @@
 #include <cmath>
 #include <cstring>
 #include "storm_assert.h"
+#include "string_compare.hpp"
+#include <string_view>
 
 //============================================================================================
 
@@ -78,6 +80,7 @@ void WdmEnemyShip::Update(float dltTime)
 {
     if (!wdmObjects->playerShip)
         return;
+    HasLiveSaveAttribute();
     if (IsSinking())
     {
         UpdateSinking(dltTime);
@@ -129,8 +132,11 @@ void WdmEnemyShip::Update(float dltTime)
                     pVDat = core.Event("WorldMap_EncounterDelete", "s", delEnc);
                 }
                 deleteAlpha = 0;
-                if (!pVDat || pVDat->GetInt() != 0)
+                if (!pVDat || pVDat->GetInt() != 0 || !HasLiveSaveAttribute())
                 {
+                    // The script may refuse the delete yet still erase the
+                    // descriptor (quest ships short of their goal): never keep
+                    // a ship whose save data is gone.
                     killMe = true;
                 }
                 else
@@ -375,7 +381,7 @@ bool WdmEnemyShip::KillTest()
 // Updating stored data
 void WdmEnemyShip::UpdateSaveData()
 {
-    if (!saveAttribute)
+    if (!HasLiveSaveAttribute())
         return;
     saveAttribute->SetAttributeUseFloat("brnAlpha", brnAlpha);
     saveAttribute->SetAttributeUseFloat("deleteAlpha", deleteAlpha);
@@ -411,6 +417,7 @@ void WdmEnemyShip::UpdateSaveData()
 void WdmEnemyShip::SetSaveAttribute(ATTRIBUTES *save)
 {
     saveAttribute = save;
+    saveAttributeName = save && save->GetThisName() ? save->GetThisName() : "";
     if (!saveAttribute)
         return;
     brnAlpha = saveAttribute->GetAttributeAsFloat("brnAlpha", brnAlpha);
@@ -449,7 +456,7 @@ void WdmEnemyShip::SetSaveAttribute(ATTRIBUTES *save)
 
 void WdmEnemyShip::DeleteUpdate()
 {
-    if (!saveAttribute)
+    if (!HasLiveSaveAttribute())
         return;
     const char *pnt = saveAttribute->GetAttribute("needDelete");
     if (pnt)
@@ -570,9 +577,27 @@ void WdmEnemyShip::SetLiveTime(float time)
 }
 
 // Get attribute name
+bool WdmEnemyShip::HasLiveSaveAttribute()
+{
+    if (!saveAttribute)
+        return false;
+    const char *name = ATTRIBUTES::IsLive(saveAttribute) ? saveAttribute->GetThisName() : nullptr;
+    if (name && storm::iEquals(std::string_view(name), std::string_view(saveAttributeName)))
+        return true;
+    saveAttribute = nullptr;
+    attack = nullptr;
+    isSelect = isEnemy = isEntryPlayer = false;
+    if (!killMe)
+    {
+        isEnableKill = true;
+        if (deleteAlpha <= 0.0f || deleteAlpha > 0.999999f) deleteAlpha = 0.999999f;
+    }
+    return false;
+}
+
 const char *WdmEnemyShip::GetAttributeName() const
 {
-    if (saveAttribute)
+    if (saveAttribute && ATTRIBUTES::IsLive(saveAttribute))
     {
         return saveAttribute->GetThisName();
     }

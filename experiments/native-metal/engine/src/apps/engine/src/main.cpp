@@ -3,7 +3,15 @@
 #include <cstring>
 
 #include <SDL2/SDL.h>
+#if defined(__has_feature)
+#if __has_feature(address_sanitizer)
+#define STORM_ASAN_BUILD 1
+#endif
+#endif
+// AddressSanitizer must own new/delete to see use-after-free and double free.
+#ifndef STORM_ASAN_BUILD
 #include <mimalloc-new-delete.h>
+#endif
 #include <mimalloc.h>
 #include <spdlog/spdlog.h>
 

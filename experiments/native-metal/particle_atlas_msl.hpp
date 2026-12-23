@@ -36,18 +36,22 @@ float4 particleAtlasSample(texture2d<float> atlas, sampler authored,
     const float2 lower = min(rect.xy,rect.zw), upper = max(rect.xy,rect.zw);
     // Texture coordinates are expressed at texel boundaries in a flipbook.
     // Keep texel centers inside the half-open rect, also for flipped UVs.
+    // A minified cell must not pick up its neighbour through bilinear or mip
+    // filtering: stay half a texel of the sampled mip inside the rect.
+    const float2 margin = min(.5f*max(1.f,sqrt(footprintSq))/dimensions,(upper-lower)*.5f);
+    const float2 inside = clamp(uv,lower+margin,upper-margin);
     const float2 first = ceil(lower*dimensions-.5f);
     const float2 last = ceil(upper*dimensions-.5f)-1.f;
     if (!(footprintSq < 1.f) || !all(isfinite(rect)) || any(lower < 0.f) || any(upper > 1.f) ||
         any(first > last) || any(dimensions < 1.f)) {
-        return particleAtlasPremultiply(atlas.sample(authored,uv,gradient2d(uvDx,uvDy)));
+        return particleAtlasPremultiply(atlas.sample(authored,inside,gradient2d(uvDx,uvDy)));
     }
 
     ParticleFootprint taps=particleFootprint(uv*dimensions-.5f,first,last,footprintSq);
     float4 rebuilt=particleAtlasRebuild(atlas,taps,float2(0.f),dimensions);
     const float amount = 1.f - smoothstep(.40f, 1.f, footprintSq);
     if (amount >= 1.f) return rebuilt;
-    const float4 original = particleAtlasPremultiply(atlas.sample(authored,uv,gradient2d(uvDx,uvDy)));
+    const float4 original = particleAtlasPremultiply(atlas.sample(authored,inside,gradient2d(uvDx,uvDy)));
     return mix(original, rebuilt, amount);
 }
 

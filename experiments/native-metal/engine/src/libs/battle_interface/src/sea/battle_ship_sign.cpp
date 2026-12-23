@@ -104,13 +104,16 @@ void BIShipIcon::Draw()
 
     for (int32_t n = 0; n < m_nShipQuantity; n++)
     {
-        if (m_Ship[n].pASailorQuantity)
+        // Ship swaps rebuild Ship.* before the icon list refreshes: read only live data.
+        const char *sailors = m_Ship[n].pASailorQuantity && ATTRIBUTES::IsLive(m_Ship[n].pASailorQuantity)
+                                  ? m_Ship[n].pASailorQuantity->GetThisAttr() : nullptr;
+        if (sailors)
         {
             m_pRS->ExtPrint(m_idSailorFont, m_dwSailorFontColor, 0, PR_ALIGN_CENTER, true, m_fSailorFontScale, 0, 0,
                             // shadow
                             static_cast<int32_t>(m_Ship[n].pntPos.x) + m_SailorFontOffset.x,
                             static_cast<int32_t>(m_Ship[n].pntPos.y) + m_SailorFontOffset.y, "%d",
-                            static_cast<int32_t>(atof(m_Ship[n].pASailorQuantity->GetThisAttr())));
+                            static_cast<int32_t>(atof(sailors)));
         }
         if (!m_Ship[n].sShipName.empty())
         {
@@ -734,7 +737,7 @@ ATTRIBUTES *BIShipIcon::GetSailorQuantityAttribute(SHIP_DESCRIBE_LIST::SHIP_DESC
 
 float BIShipIcon::GetProgressShipHP(int32_t nShipNum) const
 {
-    if (m_Ship[nShipNum].nMaxHP <= 0.f || !m_Ship[nShipNum].pAShip)
+    if (m_Ship[nShipNum].nMaxHP <= 0.f || !m_Ship[nShipNum].pAShip || !ATTRIBUTES::IsLive(m_Ship[nShipNum].pAShip))
         return 0.f;
     float f = m_Ship[nShipNum].pAShip->GetAttributeAsFloat("HP", 0.f) / m_Ship[nShipNum].nMaxHP;
     if (f < 0.f)
@@ -746,7 +749,7 @@ float BIShipIcon::GetProgressShipHP(int32_t nShipNum) const
 
 float BIShipIcon::GetProgressShipSP(int32_t nShipNum)
 {
-    if (m_Ship[nShipNum].nMaxSP <= 0.f || !m_Ship[nShipNum].pAShip)
+    if (m_Ship[nShipNum].nMaxSP <= 0.f || !m_Ship[nShipNum].pAShip || !ATTRIBUTES::IsLive(m_Ship[nShipNum].pAShip))
         return 0.f;
     float f = m_Ship[nShipNum].pAShip->GetAttributeAsFloat("SP", 0.f) / m_Ship[nShipNum].nMaxSP;
     if (f < 0.f)

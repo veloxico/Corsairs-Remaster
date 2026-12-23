@@ -2965,7 +2965,9 @@ void Character::ActionEvent(Animation *animation, int32_t playerIndex, const cha
         }
         else if (storm::iEquals(eventName, "Attack"))
         {
-            if (isFightWOWps && (fgtCurType == fgt_attack_fast || fgtCurType == fgt_attack_force ||
+            // Without a fist bank the fighter swings its own authored action, so
+            // its ordinary "Attack" event is the contact.
+            if (isFightWOWps && unarmedBank && (fgtCurType == fgt_attack_fast || fgtCurType == fgt_attack_force ||
                                  fgtCurType == fgt_attack_break))
             {
                 if (IsDead() || IsDialog() || !isFight || priorityAction.name || !unarmedStrikePending ||
@@ -4831,7 +4833,17 @@ void Character::UpdateAnimation()
                     return true;
                 };
 
-                if (isFightWOWps && (fgtSetType == fgt_attack_round || fgtSetType == fgt_attack_feint ||
+                // Fist poses exist only for rigs prepared in roundhouse-rigs.ini. Other
+                // unarmed fighters (crabs and other nonhumanoids) keep their own
+                // authored attack actions, as in the original engine.
+                bool fistPoses = false;
+                if (isFightWOWps)
+                {
+                    auto *fistModel = Model();
+                    auto *fistAnimation = fistModel ? fistModel->GetAnimation() : nullptr;
+                    fistPoses = fistAnimation && PrepareUnarmedBank(*fistAnimation);
+                }
+                if (fistPoses && (fgtSetType == fgt_attack_round || fgtSetType == fgt_attack_feint ||
                                      fgtSetType == fgt_attack_feintc))
                 {
                     core.Trace("Unarmed: no authored pose for fight action %s", fightNamesTbl[fgtSetType]);
@@ -4843,7 +4855,7 @@ void Character::UpdateAnimation()
                 switch (fgtSetType)
                 {
                 case fgt_attack_fast: // Quick hit
-                    if (!(isSet = isFightWOWps ? setPunch(attackFast[fgtSetIndex], "unarmed_jab", 14, 6.0f / 14.0f)
+                    if (!(isSet = fistPoses ? setPunch(attackFast[fgtSetIndex], "unarmed_jab", 14, 6.0f / 14.0f)
                                               : SetAction(attackFast[fgtSetIndex].name, attackFast[fgtSetIndex].tblend, 0.0f, 4.0f)))
                     {
                         core.Trace("Character animation: not set fast attack action: \"%s\"",
@@ -4864,7 +4876,7 @@ void Character::UpdateAnimation()
                     {
                         fgtSetIndex = rand() % 2;
                     }
-                    if (!(isSet = isFightWOWps ? setPunch(attackForce[fgtSetIndex], "unarmed_cross", 19, 9.0f / 19.0f)
+                    if (!(isSet = fistPoses ? setPunch(attackForce[fgtSetIndex], "unarmed_cross", 19, 9.0f / 19.0f)
                                               : SetAction(attackForce[fgtSetIndex].name, attackForce[fgtSetIndex].tblend, 0.0f, 4.0f)))
                     {
                         core.Trace("Character animation: not set force attack action: \"%s\"",
@@ -4897,7 +4909,7 @@ void Character::UpdateAnimation()
                     }
                     break;
                 case fgt_attack_break: // Piercing blow
-                    if (!(isSet = isFightWOWps ? setPunch(attackBreak[fgtSetIndex], "unarmed_uppercut", 21, 13.0f / 21.0f)
+                    if (!(isSet = fistPoses ? setPunch(attackBreak[fgtSetIndex], "unarmed_uppercut", 21, 13.0f / 21.0f)
                                               : SetAction(attackBreak[fgtSetIndex].name, attackBreak[fgtSetIndex].tblend, 0.0f, 4.0f)))
                     {
                         core.Trace("Character animation: not set break attack action: \"%s\"",
@@ -5545,7 +5557,7 @@ inline void Character::CheckAttackHit(bool isGunBlade)
                 attackAng = static_cast<float>(atof(s));
         }
     }
-    if (isFightWOWps)
+    if (isFightWOWps && unarmedBank)
     {
         attackAng = 75.0f;
         if (fgtCurType == fgt_attack_break)

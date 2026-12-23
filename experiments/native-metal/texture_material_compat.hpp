@@ -110,6 +110,37 @@ inline bool decodeToRgba(storm_render::AssetFormat format, unsigned width, unsig
     return true;
 }
 
+// Single authored texel as 0xAARRGGBB from a locked level: CPU consumers of a few
+// samples must accept the shipped block-compressed files without a full decode.
+inline bool texelReadable(storm_render::AssetFormat format) {
+    return format == storm_render::AssetFormat::A8R8G8B8 || format == storm_render::AssetFormat::DXT1 ||
+           format == storm_render::AssetFormat::DXT3 || format == storm_render::AssetFormat::DXT5;
+}
+
+inline uint32_t readTexel(storm_render::AssetFormat format, const void *bits, int pitch, unsigned x, unsigned y) {
+    const auto *source = static_cast<const uint8_t *>(bits);
+    if (format == storm_render::AssetFormat::A8R8G8B8) {
+        const uint8_t *p = source + ptrdiff_t(y) * pitch + size_t(x) * 4;
+        return uint32_t(p[0]) | uint32_t(p[1]) << 8 | uint32_t(p[2]) << 16 | uint32_t(p[3]) << 24;
+    }
+    const unsigned blockSize = format == storm_render::AssetFormat::DXT1 ? 8 : 16;
+    const uint8_t *block = source + ptrdiff_t(y / 4) * pitch + size_t(x / 4) * blockSize;
+    const uint8_t *color = block + (blockSize == 16 ? 8 : 0);
+    const unsigned column = x & 3, row = y & 3, n = row * 4 + column;
+    const Rgba8 rgb = dxtColors(color, blockSize == 16)[(color[4 + row] >> (2 * column)) & 3];
+    uint32_t alpha = rgb.a;
+    if (format == storm_render::AssetFormat::DXT3) alpha = ((block[n / 2] >> (4 * (n & 1))) & 15) * 17;
+    else if (format == storm_render::AssetFormat::DXT5) {
+        uint64_t selectors = 0;
+        for (unsigned i = 0; i < 6; ++i) selectors |= uint64_t(block[i + 2]) << (8 * i);
+        const unsigned k = (selectors >> (3 * n)) & 7, a0 = block[0], a1 = block[1];
+        if (k < 2) alpha = k ? a1 : a0;
+        else if (a0 > a1) alpha = ((8 - k) * a0 + (k - 1) * a1) / 7;
+        else alpha = k == 6 ? 0 : k == 7 ? 255 : ((6 - k) * a0 + (k - 1) * a1) / 5;
+    }
+    return alpha << 24 | uint32_t(rgb.r) << 16 | uint32_t(rgb.g) << 8 | rgb.b;
+}
+
 inline bool alphaCompare(storm_render::Compare function, uint8_t value, uint8_t reference) {
     switch (function) {
     case storm_render::CompareNever: return false; case storm_render::CompareLess: return value < reference;

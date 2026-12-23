@@ -683,7 +683,7 @@ void SEA::BuildTree(int32_t iTX, int32_t iTY, int32_t iLev, uint32_t viewDimensi
     const int32_t iSize = static_cast<int32_t>(viewDimension >> iLev);
     const float fGSize = fGridStep * iSize;
     const float nuclearHeightBound = NuclearWaveHeightBound() + impactWaves.HeightBound();
-    const float physicalWaveCap = std::clamp(std::max(fAmp1 + fAmp2, seaSwellEnergy * 6.5f) * 1.5f + 4.0f, 4.0f, 32.0f);
+    const float physicalWaveCap = std::clamp(std::max(fAmp1 + fAmp2, CappedSwellEnergy() * 6.5f) * 1.5f + 4.0f, 4.0f, 32.0f);
     const float ordinaryBound = fMaxSeaHeight > 0.f ? std::clamp(std::min(fMaxSeaHeight, physicalWaveCap), 2.0f, 32.0f) : 4.0f;
     const float wakeBound = shipWake.snapshot ? shipWake.snapshot->heightBound : 0.f;
     const float downBound = ordinaryBound + whirlpool.HeightBound() + nuclearHeightBound + wakeBound;
@@ -893,8 +893,9 @@ void SEA::SampleOrdinaryWaves(float x, float z, float &height, CVECTOR *normal, 
     } else {
         for (size_t i = 0; i < weatherWaveSampleCount; ++i) sample(weatherWaveSamples[i]);
     }
-    swell.blend(x, z, effectiveStep, totalRange, height, normal, seaSwellEnergy);
-    organicChop.blend(x, z, effectiveStep, totalRange, height, normal, seaSwellEnergy);
+    const float cappedSwell = CappedSwellEnergy();
+    swell.blend(x, z, effectiveStep, totalRange, height, normal, cappedSwell);
+    organicChop.blend(x, z, effectiveStep, totalRange, height, normal, cappedSwell);
 }
 
 // Ordinary waves have a positive mean displacement. Dropping it at
@@ -1550,7 +1551,9 @@ void SEA::LimitWaveAmplitudes()
     // only hard-clamp legacy (unprofiled) waves or extreme safety overshoots.
     const float actual = fAmp1 + fAmp2;
     const float cap = std::max(0.f, fMaxSeaHeight);
-    const float hardLimit = weatherWaveSampleCount ? cap * 1.45f : cap;
+    // Walkable scenes (decks, piers, beaches) author sub-6 m caps against fixed
+    // geometry: any overshoot floods the planks, so they get no tolerance.
+    const float hardLimit = weatherWaveSampleCount && cap >= 6.f ? cap * 1.45f : cap;
     if (actual > hardLimit && hardLimit >= 0.f) {
         const float limit = hardLimit / actual;
         fAmp1 *= limit; fAmp2 *= limit;

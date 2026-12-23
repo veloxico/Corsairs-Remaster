@@ -48,6 +48,8 @@ void SEA_AI::Execute(uint32_t Delta_Time)
         if (AIGroup::ReleaseResidents(requested)) releaseAcknowledgements = std::move(requested);
         else for (const auto &name : requested) core.Event("SeaTraffic_ReleaseRejected", "s", name.c_str());
     }
+    // Before any actor runs: no ship may steer, fire or be targeted without a hull.
+    AIGroup::PruneHulllessShips();
     RDTSC_B(dwRDTSC);
     const auto fDeltaTime = 0.001f * static_cast<float>(Delta_Time);
 

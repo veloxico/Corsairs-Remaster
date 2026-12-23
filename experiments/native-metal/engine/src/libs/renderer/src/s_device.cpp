@@ -33,6 +33,7 @@ extern "C" bool StormMetalApplyGraphicsSettings(void *, uint32_t, uint32_t);
 #include "math_inlines.h"
 #include "s_import_func.h"
 #include "texture.h"
+#include "hd_texture_pack.hpp"
 #include "texture_mip_layout.hpp"
 #include "v_s_stack.h"
 #include "fs.h"
@@ -1222,6 +1223,7 @@ bool DX9RENDER::DX9EndScene()
 
 //################################################################################
 static int totSize = 0;
+static uint64_t hdTextureBytes = 0; // level-0 bytes currently held from the HD pack
 
 int32_t DX9RENDER::TextureCreate(const char *fname)
 {
@@ -1365,6 +1367,7 @@ bool DX9RENDER::TextureLoad(int32_t t)
     // Form the path to the texture
     char fn[_MAX_FNAME];
     Textures[t].dwSize = 0;
+    Textures[t].hdBytes = 0;
     if (Textures[t].name == nullptr)
     {
         return false;
@@ -1387,7 +1390,16 @@ bool DX9RENDER::TextureLoad(int32_t t)
         fn[d++] = fn[s];
     }
     // Opening the file
-    auto fileS = fio->_CreateFile(fn, std::ios::binary | std::ios::in);
+    std::fstream fileS;
+    if (const auto *hdPath = storm::renderer::FindHdTexture(fn))
+    {
+        fileS.open(*hdPath, std::ios::binary | std::ios::in);
+    }
+    const bool fromHdPack = fileS.is_open();
+    if (!fileS.is_open())
+    {
+        fileS = fio->_CreateFile(fn, std::ios::binary | std::ios::in);
+    }
     if (!fileS.is_open())
     {
         // try to load without '.tx' (e.g. raw Targa)
@@ -1462,7 +1474,17 @@ bool DX9RENDER::TextureLoad(int32_t t)
 
     // Skipping mips
     uint32_t seekposition = 0;
-    for (int32_t nTD = nTextureDegradation; nTD > 0; nTD--)
+    int32_t skipLevels = nTextureDegradation;
+    if (fromHdPack && skipLevels == 0 && head.nmips > 1)
+    {
+        // Past the budget keep the original level that follows the HD one.
+        if (storm::renderer::HdTextureFits(hdTextureBytes, static_cast<uint32_t>(head.mip_size),
+                                           std::max(head.width, head.height)))
+            Textures[t].hdBytes = static_cast<uint32_t>(head.mip_size);
+        else
+            skipLevels = 1;
+    }
+    for (int32_t nTD = skipLevels; nTD > 0; nTD--)
     {
         if (head.nmips <= 1 || head.width <= 32 || head.height <= 32)
         {
@@ -1731,6 +1753,7 @@ bool DX9RENDER::TextureLoad(int32_t t)
         fio->_CloseFile(fileS2);
     }
     dwTotalSize += Textures[t].dwSize;
+    hdTextureBytes += Textures[t].hdBytes;
     //---------------------------------------------------------------
     Textures[t].loaded = true;
     // Close the file
@@ -1926,6 +1949,12 @@ bool DX9RENDER::TextureRelease(int32_t texid)
     {
         return true;
     }
+    // A stale or repeated release must not steal a reference from whatever
+    // texture now occupies the slot, nor index outside the table.
+    if (texid < 0 || texid >= MAX_STEXTURES || Textures[texid].ref <= 0)
+    {
+        return false;
+    }
     Textures[texid].ref--;
     if (Textures[texid].ref != 0)
     {
@@ -1989,6 +2018,8 @@ bool DX9RENDER::TextureRelease(int32_t texid)
     }
     Textures[texid].d3dtex = nullptr;
     dwTotalSize -= Textures[texid].dwSize;
+    hdTextureBytes -= Textures[texid].hdBytes;
+    Textures[texid].hdBytes = 0;
 
     return true;
 }

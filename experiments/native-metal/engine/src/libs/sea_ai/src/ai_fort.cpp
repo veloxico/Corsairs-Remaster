@@ -452,6 +452,16 @@ void AIFort::Execute(uint32_t Delta_Time)
                     }
                 }
             }
+            // Fort shots are queued (Cannon_GetFireTime delays them up to 20 s),
+            // so the real launch and its reload happen here, frames after the
+            // aiming bind above. Bind this gun again for that launch: otherwise
+            // CANNON_FIRE/CANNON_LOAD see the idle fort profile or another gun's
+            // ActiveGun and fire/reload the wrong charge.
+            if (!isDamaged && pC->IsFireDue(fDeltaTime))
+            {
+                if (!context) context.emplace(*pF);
+                context->Bind(i);
+            }
             pC->Execute(fDeltaTime);
         }
         if (pF->emplacementRepair.Tick(Delta_Time, hasWorkingEmplacement && hasDestroyedEmplacement))

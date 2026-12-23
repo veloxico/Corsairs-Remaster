@@ -3395,7 +3395,12 @@ uint64_t SHIP::RepairMasts()
     std::vector<Repair> repairs;
     const auto donorId = core.CreateEntity("MODELR");
     const auto path = fmt::format("ships\\{}\\{}", cShipIniName, cShipIniName);
-    if (!core.Send_Message(donorId, "ls", MSG_MODEL_LOAD_GEO, path.c_str()))
+    // Hull textures live in a per-ship folder. Without the same path scope as
+    // Mount, donor masts fall back to the root folder and lose their textures.
+    core.Event("Ship_StartLoad", "aa", GetACharacter(), GetAShip());
+    const bool donorLoaded = core.Send_Message(donorId, "ls", MSG_MODEL_LOAD_GEO, path.c_str()) != 0;
+    core.Event("Ship_EndLoad", "a", GetACharacter());
+    if (!donorLoaded)
     {
         core.EraseEntity(donorId);
         return 0;
@@ -3548,7 +3553,7 @@ bool SHIP::Mount(ATTRIBUTES *_pAShip)
         InitSailState();
     }
 
-    core.Event("Ship_StartLoad", "a", GetACharacter());
+    core.Event("Ship_StartLoad", "aa", GetACharacter(), GetAShip());
     core.Event(SEA_GET_LAYERS, "i", GetId());
 
     core.AddToLayer(SEA_REFLECTION2, GetId(), 100);

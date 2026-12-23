@@ -13,6 +13,7 @@
 #include "math_inlines.h"
 #include "shared/sea_ai/script_defines.h"
 #include <bit>
+#include <string>
 #include <unordered_set>
 
 namespace
@@ -133,14 +134,46 @@ CVECTOR Angles(const CMatrix &m)
     return CVECTOR(pitch, std::atan2(-m.m[0][2], m.m[0][0]), 0.f);
 }
 
+// The deck camera is the walking view: WASD walks, Shift runs (ChrRun) and Q/E
+// belong to the character. Phonk flight must not read those keys there, or
+// running on deck launched the ship and walking steered the sub.
+bool DeckWalkActive()
+{
+    auto *cameras = core.GetEntityPointer(core.GetEntityId("SEA_CAMERAS"));
+    auto *attributes = cameras ? cameras->AttributesPointer : nullptr;
+    auto *camera = attributes ? attributes->GetAttributeClass("Camera") : nullptr;
+    return camera && camera->GetValue() == "SeaDeckCamera";
+}
+
+bool MissileViewControlled()
+{
+    auto *sea = core.GetEntityPointer(core.GetEntityId("sea"));
+    auto *attributes = sea ? sea->AttributesPointer : nullptr;
+    auto *control = attributes ? attributes->FindAClass(attributes, "Phonk.MissileView.Control") : nullptr;
+    return control && control->GetAttributeAsDword("active", 0);
+}
+
 bool Held(const char *name)
 {
+    if (DeckWalkActive())
+    {
+        // Only bound controls act on deck, with no raw-key fallback. The deck
+        // group binds steering to the arrows as Ship_*1 (DeckWalk_DefaultShipKeys).
+        std::string control = name;
+        if (control.starts_with("Ship_"))
+        {
+            if (MissileViewControlled()) return false;
+            if (!control.ends_with('1')) control += '1';
+        }
+        else if (control != "Phonk_Submarine") return false;
+        CONTROL_STATE state{};
+        if (!core.Controls) return false;
+        core.Controls->GetControlState(control.c_str(), state);
+        return state.state == CST_ACTIVE || state.state == CST_ACTIVATED;
+    }
     if (std::strncmp(name, "Ship_", 5) == 0 || std::strcmp(name, "ILeftShift") == 0 ||
         std::strcmp(name, "IRightShift") == 0) {
-        auto *sea = core.GetEntityPointer(core.GetEntityId("sea"));
-        auto *attributes = sea ? sea->AttributesPointer : nullptr;
-        auto *control = attributes ? attributes->FindAClass(attributes, "Phonk.MissileView.Control") : nullptr;
-        if (control && control->GetAttributeAsDword("active", 0)) return false;
+        if (MissileViewControlled()) return false;
     }
     CONTROL_STATE state{};
     if (core.Controls)

@@ -267,6 +267,7 @@ bool WorldMap::EnterResidentMap()
     const auto entered = std::chrono::steady_clock::now();
     residentMap = true;
     seaTraffic = false;
+    restoreSeaTraffic = false;
     rs->SetPerspective(storm_map_player::perspective);
     transitionLoad = true;
     transitionPresented = false;
@@ -305,6 +306,7 @@ void WorldMap::LeaveResidentMap()
     }
     seaTraffic = true;
     residentMap = false;
+    restoreSeaTraffic = true;
     seaTime = -1.f;
     seaResidencyMs = 0;
     seaIsland.clear();
@@ -597,6 +599,9 @@ void WorldMap::RestoreEncounter(ATTRIBUTES *a)
         // Keep explicit tornado and tsunami event descriptors intact.
         if (!a->GetAttribute("tsunamiSeverity") && !a->GetAttributeAsDword("isTornado",0))
             return;
+        // A surviving host restores the same descriptor for the sea and the map.
+        for (const auto *storm : wdmObjects->storms)
+            if (!storm->killMe && storm->OwnsSaveAttribute(a)) return;
         const auto isTornado = (a->GetAttributeAsDword("isTornado", 0) != 0);
         if (!CreateStorm(isTornado, -1.0f, a))
         {
@@ -628,6 +633,18 @@ void WorldMap::Execute(uint32_t delta_time)
         if (!scene || !loadComplete) return;
         auto *state = scene->FindAClass(scene, "traffic");
         if (!state || !state->GetAttributeAsDword("enabled")) return;
+        if (restoreSeaTraffic)
+        {
+            // MSG_WORLDMAP_CREATEENC_RELEASE retired every map ship on the way to
+            // sea. A cold host reloads them in LoadNext; this one survived, so bring
+            // the distant fleets back once the sea has tagged its own (trafficInSea).
+            restoreSeaTraffic = false;
+            if (saveData)
+                // Backwards: RestoreEncounter removes descriptors it cannot use.
+                for (uint32_t i = saveData->GetAttributesNum(); i-- > 0;)
+                    if (auto *data = saveData->GetAttributeClass(i); data && !data->GetAttribute("needDelete"))
+                        RestoreEncounter(data);
+        }
         wdmObjects->playerShip->Teleport(state->GetAttributeAsFloat("x"), state->GetAttributeAsFloat("z"),
                                         state->GetAttributeAsFloat("ay"));
         wdmObjects->isPause = delta_time == 0;
@@ -889,14 +906,19 @@ void WorldMap::UpdateTraffic(float dltTime)
             if (ship == wdmObjects->playerShip || ship->killMe) continue;
             auto *enemy = static_cast<WdmEnemyShip *>(ship);
             auto *data = enemy->GetTrafficData();
-            if (data) { ++population[data->GetAttributeAsDword("trafficRole")]; ++ordinary; }
+            // Moored harbour ships never retire; they are not sailing patrols.
+            if (data && !data->GetAttribute("trafficHarbour"))
+            {
+                ++population[data->GetAttributeAsDword("trafficRole")];
+                ++ordinary;
+            }
         }
         // Mounted fleets still occupy their strategic population slot.
         if (saveData)
             for (uint32_t i = 0; i < saveData->GetAttributesNum(); ++i) {
                 auto *data = saveData->GetAttributeClass(i);
                 if (residentMap || !data || !data->GetAttributeAsDword("trafficInSea") || data->GetAttribute("needDelete") ||
-                    data->GetAttribute("quest")) continue;
+                    data->GetAttribute("quest") || data->GetAttribute("trafficHarbour")) continue;
                 const auto role = data->GetAttributeAsDword("trafficRole");
                 if (role >= 1 && role <= 3) { ++population[role]; ++ordinary; }
             }

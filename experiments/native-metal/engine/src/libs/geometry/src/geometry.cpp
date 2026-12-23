@@ -1,3 +1,4 @@
+#include "shared/hd_asset_pack.hpp"
 #include "core.h"
 
 #include "geometry_r.h"
@@ -367,7 +368,12 @@ std::fstream GEOM_SERVICE_R::OpenFile(const char *fname)
             if (found != legacySeaModels->end()) projected = prefix+found->second+".gm";
         }
     }
-    auto fileS = fio->_CreateFile(projected.empty() ? fname : projected.c_str(), std::ios::binary | std::ios::in);
+    static const storm::HdAssetPack hdModels("resource/models/", "STORM_HD_MODELS", "ModelsHD");
+    std::fstream fileS;
+    if (const auto *hdPath = projected.empty() ? hdModels.Find(fname) : nullptr)
+        fileS.open(*hdPath, std::ios::binary | std::ios::in);
+    if (!fileS.is_open())
+        fileS = fio->_CreateFile(projected.empty() ? fname : projected.c_str(), std::ios::binary | std::ios::in);
     if (!projected.empty() && !fileS.is_open())
         throw std::runtime_error("LEGACY_SEA_GEOMETRY: projected resource disappeared: " + projected);
     if (!fileS.is_open())

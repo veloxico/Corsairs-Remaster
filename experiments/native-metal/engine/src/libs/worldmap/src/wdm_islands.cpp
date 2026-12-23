@@ -853,39 +853,8 @@ void WdmIslands::SetIslandsData(ATTRIBUTES *apnt, bool isChange)
         if (dangerAnchorState == OptionalPositionState::Absent && (!dangerLocator || !dangerLocator[0]) &&
             labels[index].hasLeader)
             labels[index].dangerPos = labels[index].leaderPos;
-        // Line Sizes
-        const float textWidth =
-            static_cast<float>(wdmObjects->rs->StringWidth((char *)labels[index].text.c_str(), labels[index].font));
-        float textHeight = static_cast<float>(wdmObjects->rs->CharHeight(labels[index].font));
-        // Label dimensions
-        const float labelWidth = textWidth + (labels[index].icon >= 0 ? icons.w + 4.0f : 0.0f);
-        const float labelHeight = labels[index].icon >= 0 ? std::max(textHeight, icons.h) : textHeight;
-        // Position of the label taking into account the offset
-        const float labelX = pivotX * labelWidth;
-        const float labelY = pivotY * labelHeight;
-        // Offset rectangle
-        labels[index].dl = labelX;
-        labels[index].dt = labelY;
-        labels[index].dr = labelX + labelWidth;
-        labels[index].db = labelY + labelHeight;
-        if (labels[index].icon >= 0)
-        {
-            // Picture position
-            labels[index].iconX = 0.0f;
-            labels[index].iconY = (labelHeight - icons.h) * 0.5f;
-            // Text position
-            labels[index].textX = icons.w + 4.0f;
-            labels[index].textY = (labelHeight - textHeight) * 0.5f;
-        }
-        else
-        {
-            // Picture position
-            labels[index].iconX = 0.0f;
-            labels[index].iconY = 0.0f;
-            // Text position
-            labels[index].textX = 0.0f;
-            labels[index].textY = 0.0f;
-        }
+        labels[index].pivotX = pivotX;
+        labels[index].pivotY = pivotY;
 
         // Store locator position as label attribute
         auto* position_attr = a->VerifyAttributeClass("position");
@@ -893,6 +862,32 @@ void WdmIslands::SetIslandsData(ATTRIBUTES *apnt, bool isChange)
         position_attr->SetAttributeUseFloat("y", pos.y);
         position_attr->SetAttributeUseFloat("z", pos.z);
     }
+}
+
+// Labels keep the same share of the screen at any resolution, so flags and
+// names stay readable on a Retina display.
+void WdmIslands::LabelMeasure(Label &label, float screenHeight) const
+{
+    const bool flag = label.icon >= 0;
+    // Settlements carry a flag, islands outweigh the bays.
+    const float share = flag ? 0.034f : (label.weight >= 100 ? 0.040f : 0.024f);
+    const float charHeight = std::max(static_cast<float>(wdmObjects->rs->CharHeight(label.font)), 1.0f);
+    label.textScale = screenHeight * share / charHeight;
+    const float textHeight = charHeight * label.textScale;
+    const float textWidth =
+        static_cast<float>(wdmObjects->rs->StringWidth(label.text.c_str(), label.font, label.textScale));
+    label.iconSize = flag ? screenHeight * 0.066f : 0.0f;
+    const float gap = flag ? textHeight * 0.2f : 0.0f;
+    const float width = label.iconSize + gap + textWidth;
+    const float height = std::max(textHeight, label.iconSize * 0.78f); // the flag leaves free space above and below
+    label.dl = label.pivotX * width;
+    label.dt = label.pivotY * height;
+    label.dr = label.dl + width;
+    label.db = label.dt + height;
+    label.iconX = 0.0f;
+    label.iconY = (height - label.iconSize) * 0.5f;
+    label.textX = label.iconSize + gap;
+    label.textY = (height - textHeight) * 0.5f;
 }
 
 void WdmIslands::LabelsReadIconParams(ATTRIBUTES *apnt)
@@ -1154,13 +1149,15 @@ void WdmIslands::LRender(VDX9RENDER *rs)
         // calculate the projection point
         // rs->DrawSphere(label.pos, 1.0f, 0xff00ff00);
         mtx.Projection(&label.pos, &prjVertex, 1, w * 0.5f, h * 0.5f, 0, 0);
+        LabelMeasure(label, h);
         // Rectangle on screen
         label.l = prjVertex.x + label.dl;
         label.t = prjVertex.y + label.dt;
         label.r = prjVertex.x + label.dr;
         label.b = prjVertex.y + label.db;
-        // If the label is not visible, then delete the entry
-        if (label.l >= w || label.t >= h || label.r < 0.0f || label.b < 0.0f)
+        // Skip labels centred outside the screen: the layout would drag them in from the edge
+        const float centerX = (label.l + label.r) * 0.5f, centerY = (label.t + label.b) * 0.5f;
+        if (centerX >= w || centerY >= h || centerX < 0.0f || centerY < 0.0f)
         {
             continue;
         }
@@ -1209,8 +1206,17 @@ void WdmIslands::LRender(VDX9RENDER *rs)
         Label &label = labels[labelSort[i]];
         // writing a text
         const uint32_t color = (static_cast<int32_t>(label.alpha) << 24) | 0xffffff;
-        rs->Print(label.font, color, static_cast<int32_t>(label.l + label.textX), static_cast<int32_t>(label.t + label.textY),
-                  (char *)label.text.c_str());
+        const auto textX = static_cast<int32_t>(label.l + label.textX), textY = static_cast<int32_t>(label.t + label.textY);
+        const auto print = [&](uint32_t tint, int32_t dx, int32_t dy) {
+            rs->ExtPrint(label.font, tint, 0, PR_ALIGN_LEFT, false, label.textScale, 0, 0, textX + dx, textY + dy, "%s",
+                         label.text.c_str());
+        };
+        // A dark rim keeps the white name readable over surf, sand and clouds.
+        const uint32_t rim = static_cast<uint32_t>(label.alpha * 0.8f) << 24;
+        const int32_t rimWidth = std::max(1, static_cast<int32_t>(h / 900.0f + 0.5f));
+        for (const auto &[dx, dy] : {std::pair{-1, -1}, {1, -1}, {-1, 1}, {1, 1}})
+            print(rim, dx * rimWidth, dy * rimWidth);
+        print(color, 0, 0);
         // Draw a picture
         if (label.icon < 0)
             continue;
@@ -1218,7 +1224,7 @@ void WdmIslands::LRender(VDX9RENDER *rs)
         rs->TextureSet(1, icons.texture);
         rs->SetRenderState(storm_render::RenderTextureFactor, static_cast<uint32_t>(icons.blend));
 #ifdef STORM_METAL_RENDERER_CONSUMERS
-        const WdmMetalScreenRect compact{label.l + label.iconX, label.t + label.iconY, icons.w, icons.h,
+        const WdmMetalScreenRect compact{label.l + label.iconX, label.t + label.iconY, label.iconSize, label.iconSize,
                                          0.0f, 0.0f, 0.5f, color,
                                          {icons.f[0], label.icon * icons.v, icons.u, icons.v},
                                          {icons.f[1], label.icon * icons.v, icons.u, icons.v}, 0.0f};
@@ -1245,7 +1251,7 @@ void WdmIslands::LRender(VDX9RENDER *rs)
         drawbuf[0].tv2 = drawbuf[0].tv1;
         // 1
         drawbuf[1].x = drawbuf[0].x;
-        drawbuf[1].y = drawbuf[0].y + icons.h;
+        drawbuf[1].y = drawbuf[0].y + label.iconSize;
         drawbuf[1].z = 0.0f;
         drawbuf[1].rhw = 0.5f;
         drawbuf[1].c = color;
@@ -1254,7 +1260,7 @@ void WdmIslands::LRender(VDX9RENDER *rs)
         drawbuf[1].tu2 = drawbuf[0].tu2;
         drawbuf[1].tv2 = drawbuf[1].tv1;
         // 2
-        drawbuf[2].x = drawbuf[0].x + icons.w;
+        drawbuf[2].x = drawbuf[0].x + label.iconSize;
         drawbuf[2].y = drawbuf[0].y;
         drawbuf[2].z = 0.0f;
         drawbuf[2].rhw = 0.5f;
@@ -1264,8 +1270,8 @@ void WdmIslands::LRender(VDX9RENDER *rs)
         drawbuf[2].tu2 = drawbuf[0].tu2 + icons.u;
         drawbuf[2].tv2 = drawbuf[2].tv1;
         // 3
-        drawbuf[3].x = drawbuf[0].x + icons.w;
-        drawbuf[3].y = drawbuf[0].y + icons.h;
+        drawbuf[3].x = drawbuf[0].x + label.iconSize;
+        drawbuf[3].y = drawbuf[0].y + label.iconSize;
         drawbuf[3].z = 0.0f;
         drawbuf[3].rhw = 0.5f;
         drawbuf[3].c = color;

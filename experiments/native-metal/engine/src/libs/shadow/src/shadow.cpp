@@ -178,6 +178,12 @@ void Shadow::Realize(uint32_t Delta_Time)
     dLight.Position.y = lightPos.y;
 
     auto light_pos = !CVECTOR(dLight.Direction.x, dLight.Direction.y, dLight.Direction.z);
+#ifdef STORM_METAL_DYNAMIC_LIGHTING_BRIDGE
+    // Below the land pass's own sun threshold a closed sky has no direction to
+    // cast along: keep the soft contact shadow underfoot, not a hard sunny one.
+    if (dLight.Diffuse.r + dLight.Diffuse.g + dLight.Diffuse.b <= 0.12f)
+        light_pos = CVECTOR(0.0f, -1.0f, 0.0f);
+#endif
     if (light_pos.y > -0.6f)
         light_pos.y = -0.6f;
     light_pos = -1000.0f * (!light_pos);

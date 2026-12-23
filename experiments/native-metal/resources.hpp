@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cstring>
 #include <cstdint>
+#include <cstdlib>
 #include <atomic>
 #include <string>
 #include "texture_material_compat.hpp"
@@ -27,6 +28,15 @@ struct ResourceParent {
  storm_render::Result getOwner(storm_render::Device**out){if(!out)return storm_render::result::invalidCall;*out=owner;if(!owner)return storm_render::result::invalidCall;owner->AddRef();return storm_render::result::ok;}
 };
 inline bool compressed(storm_render::AssetFormat f){return f==storm_render::AssetFormat::DXT1||f==storm_render::AssetFormat::DXT3||f==storm_render::AssetFormat::DXT5;}
+// Sample DXT assets in their native block format. Expanding them to RGBA8 costs
+// 4-8x the memory and bandwidth. Render targets and odd sizes stay expanded.
+// STORM_METAL_NATIVE_BC=0 restores the expansion for A/B captures.
+inline MTLPixelFormat nativeBlockFormat(id<MTLDevice>dev,uint32_t w,uint32_t h,uint32_t usage,storm_render::AssetFormat f){
+ static const bool enabled=[]{const char*mode=std::getenv("STORM_METAL_NATIVE_BC");return !mode||std::strcmp(mode,"0")!=0;}();
+ if(!enabled||!compressed(f)||(usage&storm_render::usage::renderTarget)||w%4||h%4||!dev.supportsBCTextureCompression)return MTLPixelFormatInvalid;
+ return f==storm_render::AssetFormat::DXT1?MTLPixelFormatBC1_RGBA:f==storm_render::AssetFormat::DXT3?MTLPixelFormatBC2_RGBA:MTLPixelFormatBC3_RGBA;
+}
+inline bool blockFormat(MTLPixelFormat f){return f==MTLPixelFormatBC1_RGBA||f==MTLPixelFormatBC2_RGBA||f==MTLPixelFormatBC3_RGBA;}
 inline unsigned pixelBytes(storm_render::AssetFormat f){switch(f){case storm_render::AssetFormat::R8G8B8:return 3;case storm_render::AssetFormat::R5G6B5:case storm_render::AssetFormat::X1R5G5B5:case storm_render::AssetFormat::A1R5G5B5:case storm_render::AssetFormat::A4R4G4B4:case storm_render::AssetFormat::A8L8:return 2;case storm_render::AssetFormat::A8:case storm_render::AssetFormat::L8:return 1;default:return 4;}}
 inline uint16_t u16(const uint8_t*p){return p[0]|uint16_t(p[1])<<8;}
 inline void rgb565(uint16_t v,uint8_t*p){p[0]=((v>>11)&31)*255/31;p[1]=((v>>5)&63)*255/63;p[2]=(v&31)*255/31;p[3]=255;}
@@ -73,7 +83,9 @@ struct Surface final:storm_render::Surface,ResourceParent{
   out->Pitch=pitch;out->pBits=bytes.data()+(compressed(desc.Format)?size_t(y/4)*pitch+(x/4)*(desc.Format==storm_render::AssetFormat::DXT1?8:16):size_t(y)*pitch+x*pixelBytes(desc.Format));locked=true;readOnly=flags&storm_render::lock::readOnly;return storm_render::result::ok;
  }
  void upload(){
-  if(!gpu||(desc.Usage&storm_render::usage::depthStencil))return;unsigned w=desc.Width,h=desc.Height;std::vector<uint8_t>rgba(size_t(w)*h*4);
+  if(!gpu||(desc.Usage&storm_render::usage::depthStencil))return;unsigned w=desc.Width,h=desc.Height;
+  if(blockFormat(gpu.pixelFormat)){[gpu replaceRegion:MTLRegionMake2D(0,0,w,h) mipmapLevel:mip slice:slice withBytes:bytes.data() bytesPerRow:pitch bytesPerImage:bytes.size()];gpuDirty=false;return;}
+  std::vector<uint8_t>rgba(size_t(w)*h*4);
   if(desc.Format==storm_render::AssetFormat::DXT1||desc.Format==storm_render::AssetFormat::DXT3||desc.Format==storm_render::AssetFormat::DXT5||desc.Format==storm_render::AssetFormat::A8R8G8B8||desc.Format==storm_render::AssetFormat::X8R8G8B8||desc.Format==storm_render::AssetFormat::A4R4G4B4||desc.Format==storm_render::AssetFormat::A1R5G5B5||desc.Format==storm_render::AssetFormat::X1R5G5B5||desc.Format==storm_render::AssetFormat::A8){
    if(!storm_metal::compat::decodeToRgba(desc.Format,w,h,bytes.data(),bytes.size(),pitch,rgba)){unsupported("Surface::upload invalid texture payload");return;}
   }else for(size_t i=0;i<size_t(w)*h;i++){
@@ -104,8 +116,9 @@ struct Texture final:storm_render::Texture,ResourceParent{
  const uint64_t cacheIdentity=nextBufferIdentity();uint64_t cacheRevision=0;
  std::vector<Surface*>levels;uint32_t lod=0;uint32_t rockK2Variant=0;bool weatherWaterEffect=false,clampBackdropV=false,antiTiling=false,islandFoliage=false;float reliefHeight=0.f;std::string diagnosticLabel;mutable int8_t meaningfulAlphaCache=-1;mutable int8_t coverageMaskCache=-1;
  Texture(id<MTLDevice>dev,uint32_t w,uint32_t h,uint32_t count,uint32_t usage,storm_render::AssetFormat fmt){unsigned max=1;for(unsigned n=std::max(w,h);n>1;n>>=1)max++;count=count?std::min(count,max):max;
-  auto*d=[MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm width:w height:h mipmapped:count>1];d.mipmapLevelCount=count;d.storageMode=MTLStorageModeShared;d.usage=MTLTextureUsageShaderRead|MTLTextureUsageRenderTarget;id<MTLTexture>texture=[dev newTextureWithDescriptor:d];
-  for(unsigned i=0;i<count;i++){auto*s=new Surface(dev,std::max(1u,w>>i),std::max(1u,h>>i),fmt);s->gpu=texture;s->mip=i;s->desc.Usage=usage;levels.push_back(s);}
+  const auto block=nativeBlockFormat(dev,w,h,usage,fmt);
+  auto*d=[MTLTextureDescriptor texture2DDescriptorWithPixelFormat:block==MTLPixelFormatInvalid?MTLPixelFormatRGBA8Unorm:block width:w height:h mipmapped:count>1];d.mipmapLevelCount=count;d.storageMode=MTLStorageModeShared;d.usage=block==MTLPixelFormatInvalid?MTLTextureUsageShaderRead|MTLTextureUsageRenderTarget:MTLTextureUsageShaderRead;id<MTLTexture>texture=[dev newTextureWithDescriptor:d];
+  for(unsigned i=0;i<count;i++){auto*s=new Surface(dev,std::max(1u,w>>i),std::max(1u,h>>i),fmt,false,false);s->gpu=texture;s->mip=i;s->desc.Usage=usage;levels.push_back(s);}
  }
  void bindOwner(storm_render::Device*o){ResourceParent::bindOwner(o);for(auto*s:levels)s->bindOwner(o);}
  ~Texture(){for(auto*s:levels)s->Release();}

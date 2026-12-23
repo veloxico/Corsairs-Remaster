@@ -179,6 +179,16 @@ void WdmPlayerShip::MRender(VDX9RENDER *rs)
     playerVisual->draw(rs, reflected);
 }
 
+// Scripts address encounters by their position without the player ship
+// (encounter.cur/num), not by the raw slot in WdmObjects::ships.
+static int32_t EncounterIndex(int32_t slot)
+{
+    int32_t index = 0;
+    for (int32_t i = 0; i < slot; ++i)
+        if (wdmObjects->ships[i] != wdmObjects->playerShip) ++index;
+    return index;
+}
+
 // Calculations
 void WdmPlayerShip::Update(float dltTime)
 {
@@ -259,7 +269,7 @@ void WdmPlayerShip::Update(float dltTime)
         if (intercepted->attack)
             intercepted->attack->isSelect = true;
         wdmObjects->enemyShip = intercepted;
-        core.Event("WorldMap_ShipEncounter", "fffl", mtx.Pos().x, mtx.Pos().z, ay, autoInterceptIndex);
+        core.Event("WorldMap_ShipEncounter", "fffl", mtx.Pos().x, mtx.Pos().z, ay, EncounterIndex(autoInterceptIndex));
     }
     else if (bestHostile)
     {
@@ -390,7 +400,7 @@ bool WdmPlayerShip::ExitFromMap()
     target->isEntryPlayer = true;
     if (target->attack)
         target->attack->isSelect = true;
-    core.Event("WorldMap_ShipEncounter", "fffl", mtx.Pos().x, mtx.Pos().z, ay, found);
+    core.Event("WorldMap_ShipEncounter", "fffl", mtx.Pos().x, mtx.Pos().z, ay, EncounterIndex(found));
     return true;
 }
 

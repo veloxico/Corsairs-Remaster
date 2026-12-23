@@ -10,6 +10,8 @@
 
 #pragma once
 
+#include <string>
+
 #include "wdm_render_object.h"
 
 class ATTRIBUTES;
@@ -48,6 +50,7 @@ class WdmStorm : public WdmRenderObject
   public:
     // Setting parameters
     void SetSaveAttribute(ATTRIBUTES *save);
+    bool OwnsSaveAttribute(const ATTRIBUTES *save) const { return saveAttribute == save; }
     void DeleteUpdate();
 
     bool isTornado;
@@ -93,6 +96,9 @@ class WdmStorm : public WdmRenderObject
     float rotSpd[8];     // Rotational speeds around the center
 
     ATTRIBUTES *saveAttribute;
+    // Scripts may delete worldMap.encounters.<id> while the storm still fades.
+    std::string saveAttributeName;
+    bool HasLiveSaveAttribute();
 
     // Rain
     int32_t rainTexture;

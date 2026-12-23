@@ -4,6 +4,7 @@
 #include "geometry.h"
 #include "model.h"
 #include "shared/messages.h"
+#include "string_compare.hpp"
 #include "vma.hpp"
 
 #ifdef STORM_METAL_SHIP_HULL_DAMAGE
@@ -14,6 +15,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <map>
 #include <memory>
 #include <string>
@@ -95,6 +97,25 @@ inline ATTRIBUTES *currentCharacter(int index)
 {
     auto *characters = static_cast<VDATA *>(core.GetScriptVariable("Characters"));
     return characters && index >= 0 ? characters->GetAClass(index) : nullptr;
+}
+
+// The loaded hull may differ from the captain's current ship right after a
+// ship change; textures must follow the model that is actually being built.
+inline ATTRIBUTES *shipForModel(ATTRIBUTES *character, const std::string &model)
+{
+    auto *ships = static_cast<VDATA *>(core.GetScriptVariable("RealShips"));
+    if (!ships || !character) return nullptr;
+    const auto matches = [&](ATTRIBUTES *ship) {
+        const char *name = ship ? ship->GetAttribute("Name") : nullptr;
+        return name && storm::iEquals(name, model.c_str());
+    };
+    const int count = int(ships->GetElementsNum());
+    auto *type = character->FindAClass(character, "Ship.Type");
+    const int index = type && type->GetThisAttr() ? std::atoi(type->GetThisAttr()) : -1;
+    if (index >= 0 && index < count && matches(ships->GetAClass(index))) return ships->GetAClass(index);
+    for (int i = 0; i < count; ++i)
+        if (matches(ships->GetAClass(i))) return ships->GetAClass(i);
+    return nullptr;
 }
 
 inline void hashVisualAttributes(uint64_t &hash, const ATTRIBUTES *attribute)
@@ -219,7 +240,11 @@ class ShipVisual
         } pathScope{geometry, previousPath};
         geometry->SetTexturePath("");
         const std::string path = "ships\\" + result->modelName + "\\" + result->modelName;
-        if (!core.Send_Message(result->modelId, "ls", MSG_MODEL_LOAD_GEO, path.c_str())) return nullptr;
+        auto *ship = shipForModel(character, result->modelName);
+        if (ship) core.Event("Ship_StartLoad", "aa", character, ship);
+        const bool loaded = core.Send_Message(result->modelId, "ls", MSG_MODEL_LOAD_GEO, path.c_str()) != 0;
+        if (ship) core.Event("Ship_EndLoad", "a", character);
+        if (!loaded) return nullptr;
         if (!result->refresh(character, live)) return nullptr;
         return result;
     }

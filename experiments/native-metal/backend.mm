@@ -265,8 +265,9 @@ float4 shadeFixedFunction(O v,constant U& u,array<texture2d<float>,8> t,array<sa
 #endif
  if(i==0&&land&&u.depthMode.y&&abs(v.uv23.x)>.5f)tex.rgb=islandTerrainAlbedo(tex.rgb,v.uv23.xy,v.localPosition,v.landNormal);
  if(i==0)baseColor=tex.rgb;
- if(i==0&&land&&u.terrainSun.w>0.f){
-  v.c.rgb=terrainRelight(v.c.rgb,v.directSun,deckSun,v.landNormal,v.localPosition,land->world,v.fog,tex.rgb,u.terrainSun);
+ if(i==0&&land&&u.terrainSun.w!=0.f){
+  v.c.rgb=terrainRelight(v.c.rgb,v.directSun,deckSun,v.landNormal,v.localPosition,coordinate.xy,land->world,v.fog,tex.rgb,u.terrainSun,t[0],sam[0],
+                         stageLimit>1u&&ffpStaticStage(1u,u.stages[1]).color.x!=1&&ffpStaticStage(1u,u.stages[1]).textured==1&&(ffpStaticStage(1u,u.stages[1]).coord>>16)==0u,t[1],sam[1],uv[min(ffpStaticStage(1u,u.stages[1]).coord&65535u,3u)]);
   current.rgb=v.c.rgb;
  }
  float4 a=arg(st.color.y,v.c,current,tex,u.factor,v.specular,temporary,st.constantColor),b=arg(st.color.z,v.c,current,tex,u.factor,v.specular,temporary,st.constantColor),c=arg(st.color.w,v.c,current,tex,u.factor,v.specular,temporary,st.constantColor);float4 result=op(st.color.x,a,b,c,v.c,tex,u.factor,current);if(st.alpha.x!=1){a=arg(st.alpha.y,v.c,current,tex,u.factor,v.specular,temporary,st.constantColor);b=arg(st.alpha.z,v.c,current,tex,u.factor,v.specular,temporary,st.constantColor);c=arg(st.alpha.w,v.c,current,tex,u.factor,v.specular,temporary,st.constantColor);result.a=op(st.alpha.x,a,b,c,v.c,tex,u.factor,current).a;}else result.a=current.a;result=clamp(result,float4(0.f),float4(float3(u.hdr&&st.color.x<=7u?8.f:1.f),1.f));if(st.result==5)temporary=result;else current=result;}
@@ -304,7 +305,7 @@ fragment float4 fs_solar_skyfog(O v [[stage_in]],constant U& u [[buffer(1)]],arr
     value.rgb*=pow(skySolarTransmission(directionBlend,cloudFrom,cloudTo),1.f/2.2f);
     return skyLocalComposite(value,v.p.xyz,fogDraw,localVolume,fogDraw.options.y>.5f);
 }
-struct BridgeU { float4x4 m,view,projection; float4 viewport; uint stride; uint fvf; uint transformed; uint mode; float4 params; };
+struct BridgeU { float4x4 m,view,projection; float4 viewport; uint stride; uint fvf; uint transformed; uint mode; float4 params,smokeLight,softDepth; };
 struct GrassU {float4 vc[42];};
 struct BridgeGlyph { float x1,y1,x2,y2,u1,v1,u2,v2; uint color; };
 // Compact bridge records come from ordinary C structs. Keep atlas vectors
@@ -338,6 +339,8 @@ struct AdvancedParticleOut {
  float4 color,uv;
  float4 rect0 [[flat]],rect1 [[flat]];
  float4 frameAddQuality [[flat]];
+ float4 smokeLight [[flat]];
+ float4 softDepth [[flat]];
 };
 vertex AdvancedParticleOut bridge_advanced_vs(uint id [[vertex_id]],const device BridgeAdvanced*sprites [[buffer(0)]],constant BridgeU&b [[buffer(2)]]) {
  const device BridgeAdvanced&s=sprites[id/6];float2 q=bridgeCorner(id),f=q*.5f+.5f;
@@ -346,9 +349,35 @@ vertex AdvancedParticleOut bridge_advanced_vs(uint id [[vertex_id]],const device
  AdvancedParticleOut o;o.p=b.projection*center;o.color=rawColor(s.color);o.rect0=s.uv0;o.rect1=s.uv1;
  o.uv=float4(mix(o.rect0.xw,o.rect0.zy,f),mix(o.rect1.xw,o.rect1.zy,f));
  o.frameAddQuality=float4(saturate(s.frameBlend),saturate(s.addPower),b.params.x,b.params.y*float(s.closeSmokeDetail));
+ // Undo the billboard spin: the light map is painted in the sprite's own frame.
+ float2 toward=b.smokeLight.xy;
+ o.smokeLight=float4(toward.x*cs+toward.y*sn,toward.y*cs-toward.x*sn,b.smokeLight.z,b.smokeLight.w*step(.5f,o.frameAddQuality.y));
+ o.softDepth=float4(b.softDepth.xyz,1.f/clamp(min(s.halfWidth,s.halfHeight)*.5f,.12f,2.5f));
  return o;
 }
-float4 shadeAdvanced(AdvancedParticleOut o,array<texture2d<float>,8>t,array<sampler,8>s){
+// Light map of the redrawn atlas: extra light from the right (r), from the top
+// (g) and from everywhere (b, zero for anything that is not smoke).
+float3 particleSmokeShade(AdvancedParticleOut o,texture2d<float>map,sampler s,float coverage){
+ // Stay inside the cell: every other cell carries an empty light map.
+ const float2 e=float2(1.f/512.f);
+ const float3 a=map.sample(s,clamp(o.uv.xy,min(o.rect0.xy,o.rect0.zw)+e,max(o.rect0.xy,o.rect0.zw)-e)).rgb;
+ const float3 b=map.sample(s,clamp(o.uv.zw,min(o.rect1.xy,o.rect1.zw)+e,max(o.rect1.xy,o.rect1.zw)-e)).rgb,m=mix(b,a,o.frameAddQuality.x);
+ if(m.b<.04f)return float3(1.f);
+ const float2 side=(m.rg*255.f-128.f)/127.f;
+ const float around=saturate((m.b-.157f)*1.186f);
+ const float through=saturate(o.smokeLight.z);
+ float lit=.74f+.42f*around+.62f*dot(side,o.smokeLight.xy)-.10f*o.smokeLight.z;
+ lit+=.38f*through*through*(1.f-coverage);
+ lit=mix(1.f,clamp(lit,.38f,1.38f),o.smokeLight.w);
+ return lit*mix(float3(.93f,.97f,1.04f),float3(1.03f,1.f,.965f),saturate(lit*1.1f-.35f));
+}
+// Fade where the sprite would cut through a hull, a mast or a rock.
+float particleSoftEdge(AdvancedParticleOut o,texture2d<float>depth){
+ if(o.softDepth.z<.5f)return 1.f;
+ const float scene=o.softDepth.y/(depth.read(uint2(o.p.xy)).r-o.softDepth.x),mine=o.softDepth.y/(o.p.z-o.softDepth.x);
+ return isfinite(scene)&&scene>0.f?smoothstep(0.f,1.f,(scene-mine)*o.softDepth.w):1.f;
+}
+float4 shadeAdvanced(AdvancedParticleOut o,array<texture2d<float>,8>t,array<sampler,8>s,texture2d<float>depth){
  float2 dx0=dfdx(o.uv.xy),dy0=dfdy(o.uv.xy),dx1=dfdx(o.uv.zw),dy1=dfdy(o.uv.zw);
  float4 a,b;
  if(o.frameAddQuality.z>.5f){
@@ -362,13 +391,17 @@ float4 shadeAdvanced(AdvancedParticleOut o,array<texture2d<float>,8>t,array<samp
   a=t[0].sample(s[0],o.uv.xy);a.rgb*=a.a;
   b=t[1].sample(s[1],o.uv.zw);b.rgb*=b.a;
  }
- float4 source=mix(b,a,o.frameAddQuality.x)*o.color.a;
+ float4 source=mix(b,a,o.frameAddQuality.x);
+ if(source.a<=0.f)return float4(0.f);
+ // The original 512 px atlas ships an ordinary normal map in this slot.
+ if(o.smokeLight.w>0.f&&t[3].get_width()>=2048u)source.rgb*=particleSmokeShade(o,t[3],s[0],source.a);
+ source*=o.color.a*particleSoftEdge(o,depth);
  return saturate(float4(source.rgb*o.color.rgb,source.a*o.frameAddQuality.y));
 }
-fragment float4 bridge_advanced_fs(AdvancedParticleOut o [[stage_in]],array<texture2d<float>,8>t [[texture(0)]],array<sampler,8>s [[sampler(0)]]){return shadeAdvanced(o,t,s);}
-fragment AimReceiverO bridge_advanced_fs_aim(AdvancedParticleOut o [[stage_in]],constant uint2&identity [[buffer(7)]],array<texture2d<float>,8>t [[texture(0)]],array<sampler,8>s [[sampler(0)]]){return {shadeAdvanced(o,t,s),o.p.z,identity};}
-fragment float4 bridge_advanced_fs_skyfog(AdvancedParticleOut o [[stage_in]],array<texture2d<float>,8>t [[texture(0)]],array<sampler,8>s [[sampler(0)]],constant SkyFogDraw&draw [[buffer(9)]],texture3d<float>volume [[texture(27)]]){return skyLocalComposite(shadeAdvanced(o,t,s),o.p.xyz,draw,volume);}
-fragment AimReceiverO bridge_advanced_fs_skyfog_aim(AdvancedParticleOut o [[stage_in]],constant uint2&identity [[buffer(7)]],array<texture2d<float>,8>t [[texture(0)]],array<sampler,8>s [[sampler(0)]],constant SkyFogDraw&draw [[buffer(9)]],texture3d<float>volume [[texture(27)]]){return {skyLocalComposite(shadeAdvanced(o,t,s),o.p.xyz,draw,volume),o.p.z,identity};}
+fragment float4 bridge_advanced_fs(AdvancedParticleOut o [[stage_in]],array<texture2d<float>,8>t [[texture(0)]],array<sampler,8>s [[sampler(0)]],texture2d<float>sceneDepth [[texture(28)]]){return shadeAdvanced(o,t,s,sceneDepth);}
+fragment AimReceiverO bridge_advanced_fs_aim(AdvancedParticleOut o [[stage_in]],constant uint2&identity [[buffer(7)]],array<texture2d<float>,8>t [[texture(0)]],array<sampler,8>s [[sampler(0)]],texture2d<float>sceneDepth [[texture(28)]]){return {shadeAdvanced(o,t,s,sceneDepth),o.p.z,identity};}
+fragment float4 bridge_advanced_fs_skyfog(AdvancedParticleOut o [[stage_in]],array<texture2d<float>,8>t [[texture(0)]],array<sampler,8>s [[sampler(0)]],texture2d<float>sceneDepth [[texture(28)]],constant SkyFogDraw&draw [[buffer(9)]],texture3d<float>volume [[texture(27)]]){return skyLocalComposite(shadeAdvanced(o,t,s,sceneDepth),o.p.xyz,draw,volume);}
+fragment AimReceiverO bridge_advanced_fs_skyfog_aim(AdvancedParticleOut o [[stage_in]],constant uint2&identity [[buffer(7)]],array<texture2d<float>,8>t [[texture(0)]],array<sampler,8>s [[sampler(0)]],texture2d<float>sceneDepth [[texture(28)]],constant SkyFogDraw&draw [[buffer(9)]],texture3d<float>volume [[texture(27)]]){return {skyLocalComposite(shadeAdvanced(o,t,s,sceneDepth),o.p.xyz,draw,volume),o.p.z,identity};}
 vertex O bridge_grass_vs(uint id [[vertex_id]],const device BridgeGrass*g [[buffer(0)]],constant U&u [[buffer(1)]],constant GrassU&b [[buffer(2)]]){uint n=id/6;float2 q=bridgeCorner(id),offset=q*.5+.5;float4 params=rawColor(g[n].data);uint angle=min(uint(params.z*b.vc[40].x),15u),tile=min(uint(params.w*b.vc[40].x),15u);float3 ang=b.vc[angle].xyz,wa=float3(g[n].wx,g[n].wz,g[n].alpha);float light=clamp(-dot(wa.xy,b.vc[36].xy),b.vc[40].y,b.vc[40].z);light=(light*b.vc[39].x+ang.z*b.vc[40].w)*offset.y*b.vc[39].y;float2 size=params.xy*b.vc[41].xy+b.vc[41].zw;float2 xz=g[n].center.xz*b.vc[38].w-ang.xy*size.x*(offset.x+b.vc[40].y)+wa.xy*offset.y;float y=g[n].center.y*b.vc[38].w+sqrt(abs(size.y-dot(wa.xy,wa.xy)))*offset.y;O o={};o.p=xz.x*b.vc[32]+y*b.vc[33]+xz.y*b.vc[34]+b.vc[35];o.c=float4(saturate(b.vc[37].xyz+b.vc[38].xyz*light),g[n].alpha);o.uv01=float4(b.vc[16+tile].xy+offset*b.vc[39].zw,0,0);o.fog=abs(o.p.w);return o;}
 vertex O bridge_screen_vs(uint id [[vertex_id]],const device BridgeScreenRect*r [[buffer(0)]],constant U&u [[buffer(1)]]){uint n=id/6;float2 q=bridgeCorner(id),corner=q*.5+.5,halfExtent=float2(r[n].w,r[n].h)*.5;float sn=sin(r[n].angle),cs=cos(r[n].angle);float2 d=(corner-.5f)*float2(r[n].w,r[n].h),p=float2(r[n].x,r[n].y)+halfExtent+float2(d.x*cs-d.y*sn,d.x*sn+d.y*cs);float2 uc=r[n].angle!=0.0f?float2(1.0f-corner.x,corner.y):corner;float2 uv0=r[n].uv0.xy+uc*r[n].uv0.zw,uv1=r[n].uv1.xy+uc*r[n].uv1.zw;float s1=sin(r[n].uv1Rotation),c1=cos(r[n].uv1Rotation),dx=uv1.x-.5f,dy=uv1.y;uv1=float2(dx*c1+dy*s1+.5f,-dx*s1+dy*c1);O o=bridgeVertex(float4(p,r[n].z,r[n].rhw),rawColor(r[n].color),uv0,u,true);o.uv01=float4(uv0,uv1);return o;}
 vertex O bridge_quad_vs(uint id [[vertex_id]],const device BridgeQuad*qv [[buffer(0)]],constant U&u [[buffer(1)]]){uint n=id/6;float2 q=bridgeCorner(id);float3 p=qv[n].center+qv[n].axisX*q.x*qv[n].halfWidth+qv[n].axisY*q.y*qv[n].halfHeight;return bridgeVertex(float4(p,1),rawColor(qv[n].color),bridgeUV(q,qv[n].uv),u,false);}
@@ -2099,7 +2132,7 @@ storm_render::Result Present()override {if(!hudSceneSnapshotReady&&!shipFireScen
 
  void traceAlphaSignature(){if(!profile.enabled||(!rs[storm_render::RenderAlphaTest]&&!rs[storm_render::RenderBlend])||alphaSignatures.size()>=32)return;uint64_t key=1469598103934665603ull;auto add=[&](uint64_t value){key^=value;key*=1099511628211ull;};for(auto value:{uint64_t(landShadow.scope),uint64_t(fvf),uint64_t(rs[storm_render::RenderAlphaTest]),uint64_t(rs[storm_render::RenderAlphaReference]),uint64_t(rs[storm_render::RenderAlphaCompare]),uint64_t(rs[storm_render::RenderBlend]),uint64_t(rs[storm_render::RenderSourceBlend]),uint64_t(rs[storm_render::RenderDestinationBlend]),uint64_t(rs[storm_render::RenderDepthWrite])})add(value);for(unsigned i=0;i<4;i++){add(ts[i][storm_render::StageAlphaOp]);add(ts[i][storm_render::StageAlphaArg1]);add(ts[i][storm_render::StageAlphaArg2]);auto*t=boundTextures[i].flat;add(t&&!t->levels.empty()?uint32_t(t->levels[0]->desc.Format):0);}if(alphaSignatures.count(key))return;alphaSignatures[key]=true;fprintf(stderr,"[StormMetal alpha] role=%u fvf=%08x test=%u ref=%u func=%u blend=%u src=%u dst=%u zwrite=%u",landShadow.scope,fvf,rs[storm_render::RenderAlphaTest],rs[storm_render::RenderAlphaReference],rs[storm_render::RenderAlphaCompare],rs[storm_render::RenderBlend],rs[storm_render::RenderSourceBlend],rs[storm_render::RenderDestinationBlend],rs[storm_render::RenderDepthWrite]);for(unsigned i=0;i<4;i++){auto*t=boundTextures[i].flat;fprintf(stderr," s%u=%u/%u/%u fmt=%u tex=%s",i,ts[i][storm_render::StageAlphaOp],ts[i][storm_render::StageAlphaArg1],ts[i][storm_render::StageAlphaArg2],t&&!t->levels.empty()?unsigned(t->levels[0]->desc.Format):0,t&&!t->diagnosticLabel.empty()?t->diagnosticLabel.c_str():"-");}fprintf(stderr,"\n");}
  void traceBackdropAlpha(){if(!profile.enabled||backdropAlphaTraced)return;auto*t=boundTextures[0].flat;if(!t)return;std::string name=t->diagnosticLabel;for(char&c:name)c=char(std::toupper(static_cast<unsigned char>(c)));if(name.find("BACK4.TGA")==std::string::npos)return;backdropAlphaTraced=true;fprintf(stderr,"[StormMetal backdrop-alpha] test=%u ref=%u func=%u blend=%u src=%u dst=%u zwrite=%u alpha=%u/%u/%u meaningful=%u tex=%s\n",rs[storm_render::RenderAlphaTest],rs[storm_render::RenderAlphaReference],rs[storm_render::RenderAlphaCompare],rs[storm_render::RenderBlend],rs[storm_render::RenderSourceBlend],rs[storm_render::RenderDestinationBlend],rs[storm_render::RenderDepthWrite],ts[0][storm_render::StageAlphaOp],ts[0][storm_render::StageAlphaArg1],ts[0][storm_render::StageAlphaArg2],t->meaningfulAlpha(),t->diagnosticLabel.c_str());}
- id<MTLSamplerState> samplerFor(int i){auto*texture=boundTextures[i].flat;const uint32_t addressV=texture&&texture->clampBackdropV&&(ss[i][storm_render::SamplerAddressV]==0||ss[i][storm_render::SamplerAddressV]==storm_render::TextureAddressWrap)?storm_render::TextureAddressClamp:ss[i][storm_render::SamplerAddressV];auto&cached=cachedSamplers[i];const uint8_t bit=uint8_t(1u<<i);if(submissionCacheEnabled&&cached.value&&!(samplerDirtyMask&bit)&&cached.addressV==addressV){if(profile.enabled)++samplerReuseHits;return cached.value;}uint64_t sk=1469598103934665603ull;for(int j:{storm_render::SamplerMinFilter,storm_render::SamplerMagFilter,storm_render::SamplerMipFilter,storm_render::SamplerAddressU,storm_render::SamplerAddressV,storm_render::SamplerAddressW,storm_render::SamplerMaxAnisotropy,storm_render::SamplerBorderColor}){sk^=j==storm_render::SamplerAddressV?addressV:ss[i][j];sk*=1099511628211ull;}auto&samplerState=samplers[sk];if(!samplerState){auto sampler=[MTLSamplerDescriptor new];sampler.minFilter=ss[i][storm_render::SamplerMinFilter]==storm_render::TextureFilterPoint?MTLSamplerMinMagFilterNearest:MTLSamplerMinMagFilterLinear;sampler.magFilter=ss[i][storm_render::SamplerMagFilter]==storm_render::TextureFilterPoint?MTLSamplerMinMagFilterNearest:MTLSamplerMinMagFilterLinear;sampler.mipFilter=ss[i][storm_render::SamplerMipFilter]==storm_render::TextureFilterNone?MTLSamplerMipFilterNotMipmapped:ss[i][storm_render::SamplerMipFilter]==storm_render::TextureFilterPoint?MTLSamplerMipFilterNearest:MTLSamplerMipFilterLinear;auto address=[](uint32_t a){return a==storm_render::TextureAddressBorder?MTLSamplerAddressModeClampToBorderColor:a==storm_render::TextureAddressClamp?MTLSamplerAddressModeClampToEdge:a==storm_render::TextureAddressMirror?MTLSamplerAddressModeMirrorRepeat:MTLSamplerAddressModeRepeat;};sampler.sAddressMode=address(ss[i][storm_render::SamplerAddressU]);sampler.tAddressMode=address(addressV);sampler.rAddressMode=address(ss[i][storm_render::SamplerAddressW]);uint32_t border=ss[i][storm_render::SamplerBorderColor];sampler.borderColor=border==0xffffffff?MTLSamplerBorderColorOpaqueWhite:border==0xff000000?MTLSamplerBorderColorOpaqueBlack:MTLSamplerBorderColorTransparentBlack;sampler.maxAnisotropy=(ss[i][storm_render::SamplerMinFilter]!=storm_render::TextureFilterPoint&&ss[i][storm_render::SamplerMagFilter]!=storm_render::TextureFilterPoint)?8u:std::max(1u,std::min(8u,uint32_t(ss[i][storm_render::SamplerMaxAnisotropy])));samplerState=[metal newSamplerStateWithDescriptor:sampler];}if(submissionCacheEnabled){samplerDirtyMask&=~bit;cached.addressV=addressV;cached.value=samplerState;}return samplerState;}
+ id<MTLSamplerState> samplerFor(int i){auto*texture=boundTextures[i].flat;const uint32_t addressV=texture&&texture->clampBackdropV&&(ss[i][storm_render::SamplerAddressV]==0||ss[i][storm_render::SamplerAddressV]==storm_render::TextureAddressWrap)?storm_render::TextureAddressClamp:ss[i][storm_render::SamplerAddressV];auto&cached=cachedSamplers[i];const uint8_t bit=uint8_t(1u<<i);if(submissionCacheEnabled&&cached.value&&!(samplerDirtyMask&bit)&&cached.addressV==addressV){if(profile.enabled)++samplerReuseHits;return cached.value;}uint64_t sk=1469598103934665603ull;for(int j:{storm_render::SamplerMinFilter,storm_render::SamplerMagFilter,storm_render::SamplerMipFilter,storm_render::SamplerAddressU,storm_render::SamplerAddressV,storm_render::SamplerAddressW,storm_render::SamplerMaxAnisotropy,storm_render::SamplerBorderColor}){sk^=j==storm_render::SamplerAddressV?addressV:ss[i][j];sk*=1099511628211ull;}auto&samplerState=samplers[sk];if(!samplerState){auto sampler=[MTLSamplerDescriptor new];sampler.minFilter=ss[i][storm_render::SamplerMinFilter]==storm_render::TextureFilterPoint?MTLSamplerMinMagFilterNearest:MTLSamplerMinMagFilterLinear;sampler.magFilter=ss[i][storm_render::SamplerMagFilter]==storm_render::TextureFilterPoint?MTLSamplerMinMagFilterNearest:MTLSamplerMinMagFilterLinear;sampler.mipFilter=ss[i][storm_render::SamplerMipFilter]==storm_render::TextureFilterNone?MTLSamplerMipFilterNotMipmapped:ss[i][storm_render::SamplerMipFilter]==storm_render::TextureFilterPoint?MTLSamplerMipFilterNearest:MTLSamplerMipFilterLinear;auto address=[](uint32_t a){return a==storm_render::TextureAddressBorder?MTLSamplerAddressModeClampToBorderColor:a==storm_render::TextureAddressClamp?MTLSamplerAddressModeClampToEdge:a==storm_render::TextureAddressMirror?MTLSamplerAddressModeMirrorRepeat:MTLSamplerAddressModeRepeat;};sampler.sAddressMode=address(ss[i][storm_render::SamplerAddressU]);sampler.tAddressMode=address(addressV);sampler.rAddressMode=address(ss[i][storm_render::SamplerAddressW]);uint32_t border=ss[i][storm_render::SamplerBorderColor];sampler.borderColor=border==0xffffffff?MTLSamplerBorderColorOpaqueWhite:border==0xff000000?MTLSamplerBorderColorOpaqueBlack:MTLSamplerBorderColorTransparentBlack;sampler.maxAnisotropy=(ss[i][storm_render::SamplerMinFilter]!=storm_render::TextureFilterPoint&&ss[i][storm_render::SamplerMagFilter]!=storm_render::TextureFilterPoint)?16u:std::max(1u,std::min(16u,uint32_t(ss[i][storm_render::SamplerMaxAnisotropy])));samplerState=[metal newSamplerStateWithDescriptor:sampler];}if(submissionCacheEnabled){samplerDirtyMask&=~bit;cached.addressV=addressV;cached.value=samplerState;}return samplerState;}
 id<MTLDepthStencilState> depthStateFor(bool depthTest,bool depthWrite){
  const uint32_t cmp=rs[storm_render::RenderDepthCompare];const bool reverse=reverseSceneDepth();
  if(cmp>=1&&cmp<=8){
@@ -2679,7 +2712,10 @@ return u;}
 	  if(indexData){auto indices=submissionBuffer(indexData,size_t(countVertices)*(indexFormat==storm_render::IndexFormat::UInt32?4:2));if(!indices.buffer)return storm_render::result::outOfMemory;[encoder drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:countVertices indexType:indexFormat==storm_render::IndexFormat::UInt32?MTLIndexTypeUInt32:MTLIndexTypeUInt16 indexBuffer:indices.buffer indexBufferOffset:indices.offset instanceCount:1 baseVertex:base baseInstance:0];}else [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:countVertices];
   return storm_render::result::ok;
  }
- struct BridgeUniform {simd_float4x4 m,view,projection;simd_float4 viewport;uint32_t stride,fvf,transformed,mode;simd_float4 params;};
+ struct BridgeUniform {simd_float4x4 m,view,projection;simd_float4 viewport;uint32_t stride,fvf,transformed,mode;simd_float4 params,smokeLight,softDepth;};
+ // Set only while billboard particles are drawn: light direction in view space
+ // (w = contrast) and the depth equation of the opaque snapshot (z = enabled).
+ simd_float4 particleSmokeLight{},particleSoftDepth{};
  bool drawBridge(const void*data,size_t bytes,NSUInteger vertices,NSString*vertexName,uint64_t key,uint32_t mode=0,simd_float4 params={0,0,0,0},MTLPrimitiveType primitive=MTLPrimitiveTypeTriangle,NSString*fragmentName=@"fs",bool transientUpload=false,id<MTLTexture> vertexTexture0=nil){
   if(!vertices)return true;if(!data||!bytes||!library||vertices>UINT32_MAX)return false;
 	  SubmissionSlice buffer{};
@@ -2692,10 +2728,11 @@ return u;}
   if(!buffer.buffer)return false;
   const bool solar=solarVisualActive&&cloudFieldCurrent()&&sameNS(fragmentName,@"fs");
   auto hr=applyState((0x8000ull+key)|(solar?0x20000ull:0),library,vertexName,solar?@"fs_solar":fragmentName);if(storm_render::failed(hr))return false;
-  Uniform u=prepareFixedFunction();BridgeUniform bridge{};bridge.m=u.m;memcpy(&bridge.view,&matrices[storm_render::TransformView],64);bridge.projection=physicalProjection();bridge.viewport=u.viewport;bridge.mode=mode;bridge.params=params;
+  Uniform u=prepareFixedFunction();BridgeUniform bridge{};bridge.m=u.m;memcpy(&bridge.view,&matrices[storm_render::TransformView],64);bridge.projection=physicalProjection();bridge.viewport=u.viewport;bridge.mode=mode;bridge.params=params;bridge.smokeLight=particleSmokeLight;bridge.softDepth=particleSoftDepth;
   if(solar)bindSolarVisual();
   bridge.view=worldBillboardView();
   for(int i=0;i<8;i++){auto*texture=boundTextures[i].flat;bindMaterialTexture(texture?texture->gpu():nil,i);bindMaterialSampler(samplerFor(i),i);}
+  if(particleSoftDepth.z>.5f)[encoder setFragmentTexture:sceneDepthSnapshot atIndex:28];
   if(vertexTexture0)[encoder setVertexTexture:vertexTexture0 atIndex:0];
 	  bindVertexBuffer0(buffer.buffer,buffer.offset);bindFixedFunction(u);[encoder setVertexBytes:&bridge length:sizeof(bridge) atIndex:2];
   [encoder drawPrimitives:primitive vertexStart:0 vertexCount:vertices];if(profile.enabled){++profile.draws;profile.vertices+=vertices;}return true;
@@ -2715,6 +2752,26 @@ return u;}
               MTLPrimitiveTypeTriangle,@"bridge_advanced_fs");
    return;
   }
+  const auto smokeCell=[](const float*uv){
+   if(uv[2]-uv[0]!=.125f||uv[3]-uv[1]!=.125f)return false;
+   const unsigned cell=unsigned(uv[1]*8.f+.5f)*8u+unsigned(uv[0]*8.f+.5f);
+   return cell==3||cell==6||(cell>=12&&cell<=15)||cell==32||cell==33||cell==35;
+  };
+  struct ParticleSurface {Device&d;~ParticleSurface(){d.particleSmokeLight=d.particleSoftDepth={};if(d.encoder)[d.encoder setFragmentTexture:nil atIndex:28];}} particleSurface{*this};
+  if(lightSmoke){
+   const auto toward=simd_mul(worldBillboardView(),simd_make_float4(sceneSmoke.toLight,0.f)).xyz;
+   const auto&incident=sceneSmoke.incident;
+   // Overcast and night light has no side: keep only part of the contrast.
+   const float contrast=.45f+.55f*std::clamp((incident.x+incident.y+incident.z)/3.f*1.6f-.25f,0.f,1.f);
+   if(simd_length_squared(toward)>1.e-6f)particleSmokeLight=simd_make_float4(simd_normalize(toward),contrast);
+  }
+  {
+   const auto lens=physicalProjection();
+   if(waterSnapshotReady&&sceneDepthSnapshot&&target==back&&zbuffer==depth&&snapshotDepthEpoch==sceneDepthEpoch&&
+      snapshotReverseZ==reverseSceneDepth()&&!memcmp(&snapshotProjection,&lens,64)&&!memcmp(&snapshotViewport,&vp,sizeof(vp))&&
+      sceneDepthSnapshot.width==renderColor().width&&sceneDepthSnapshot.height==renderColor().height&&std::abs(lens.columns[2].w-1.f)<1.e-4f)
+    particleSoftDepth={lens.columns[2].z,lens.columns[3].z,1.f,0.f};
+  }
   // Keep the existing 544 KiB high-water limit even with the smoke flag. A
   // rare larger burst doesn't pin excess buffers; preserve order across chunks.
   constexpr size_t arenaBudget=544*1024;
@@ -2724,7 +2781,7 @@ return u;}
     const auto eye=shadowCameraWorld();
     const bool localFog=skyFogEnvironmentCurrent()&&(rs[storm_render::RenderFog]||skyFogActive||
         (localWeather.current&&rs[storm_render::RenderDepthTest]));
-    for(size_t i=0;i<size;++i)if(records[i].closeSmokeDetail){
+    for(size_t i=0;i<size;++i)if(records[i].closeSmokeDetail||(records[i].addPower>=.9f&&smokeCell(records[i].uv0)&&smokeCell(records[i].uv1))){
      if(records!=advancedParticleBatch.data()){
       std::copy_n(records,size,advancedParticleBatch.data());
       records=advancedParticleBatch.data();
@@ -3229,10 +3286,12 @@ if(priorSeaSun&&!(raw.lightMask&1u)){const auto sun=landShadow.traversalSunSnaps
  u=prepareFixedFunction(rawVisible);
  const bool litWorld=rawVisible&&modernLit&&worldColorTarget()&&!rawWdmModel&&!interfaceBackSceneActive&&!preserveAuthoredStatic;
  if(litWorld)setWorldHDR(u);
- if(litWorld&&landTexture&&landTexture->reliefHeight>0.f&&(rawOutdoor||rawSeaLit||rawWorld)&&
+ const bool shoreSurface=landTexture&&landShadow.locationActive&&!landShadow.indoor&&landShadow.scope==1&&!rs[storm_render::RenderBlend];
+ const float relief=!landTexture?0.f:landTexture->reliefHeight>0.f?landTexture->reliefHeight:shoreSurface?storm_metal::kShoreReliefPerTileMetre:0.f;
+ if(litWorld&&relief!=0.f&&(rawOutdoor||rawSeaLit||rawWorld)&&
     !u.baseCoverage&&!landTexture->islandFoliage&&(raw.directionalMask&1u)&&!landTexture->coverageMask()){
   auto sun=-raw.lightDirection[0].xyz;
-  if(simd_length_squared(sun)>1.e-8f)u.terrainSun=simd_make_float4(simd_normalize(sun),landTexture->reliefHeight);
+  if(simd_length_squared(sun)>1.e-8f)u.terrainSun=simd_make_float4(simd_normalize(sun),relief);
  }
  auto lighting=landShadow.sampling(worldMatrix);lighting.flags.z=preserveAuthoredStatic?2u:0u;
  uint64_t lampIds[64];

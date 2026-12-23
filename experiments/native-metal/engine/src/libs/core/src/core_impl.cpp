@@ -733,13 +733,18 @@ void CoreImpl::ProcessRealize()
     // exposing the engine-owned transition into the first HUD layer. The Metal
     // backend can snapshot the completed scene without classifying draw state.
     constexpr layer_index_t layerCount = sizeof(uint32_t) * 8;
+    // Realize can run script events that add entities to this very layer (a
+    // dialog answer spawning NPCs), so walk a copy, never the live id list.
+    std::vector<entid_t> layerIds;
     for (layer_index_t layer = 0; layer < layerCount; ++layer)
     {
         if (layer == INTERFACE_REALIZE)
             storm_render::markSceneBoundary(storm_render::SceneBoundary::Hud);
         if (entity_manager_.IsLayerFrozen(layer) || entity_manager_.GetLayerType(layer) != layer_type_t::realize)
             continue;
-        for (auto id : entity_manager_.GetEntityIds(layer))
+        const auto &liveIds = entity_manager_.GetEntityIds(layer);
+        layerIds.assign(liveIds.begin(), liveIds.end());
+        for (auto id : layerIds)
         {
             if (auto *ptr = core.GetEntityPointerSafe(id))
             {

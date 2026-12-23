@@ -50,6 +50,9 @@ class WdmIslands : public WdmRenderObject
         float dl, dt, dr, db;    // Offsets to get a rectangle at a known point on the screen
         float textX, textY;      // Relative text position
         float iconX, iconY;      // The relative position of the picture
+        float iconSize;          // Side of the picture on the screen
+        float textScale;         // Font scale for the current screen
+        float pivotX, pivotY;    // Shift of the label in fractions of its size
         float alpha;             // The current state of the rectangle
         float heightView;        // Height from which the label goes out
         CVECTOR leaderPos;       // Optional visual-only leader endpoint
@@ -145,6 +148,8 @@ class WdmIslands : public WdmRenderObject
     int32_t LabelsFind(const char *id, uint32_t hash);
     bool LabelsFindLocator(const char *name, CVECTOR &pos) const;
     int32_t LabelsAddFont(const char *name);
+    // Size of a label for the given screen height
+    void LabelMeasure(Label &label, float screenHeight) const;
     void LabelsRelease();
     static CVECTOR Norm2D(const CVECTOR &ret);
 

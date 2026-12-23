@@ -111,6 +111,36 @@ bool AIGroup::RefreshPlayerShip(ATTRIBUTES *character, ATTRIBUTES *ship, int old
     return true;
 }
 
+void AIGroup::PruneHulllessShips()
+{
+    std::vector<AIShip *> stale;
+    for (auto *ship : AIShip::AIShips)
+        if (ship && !ship->GetShipPointer() && !ship->isMainCharacter()) stale.push_back(ship);
+    if (stale.empty()) return;
+    for (auto *actor : stale)
+    {
+        auto *character = actor->GetACharacter();
+        core.Trace("SeaAI: dropping actor without ship entity (character %u)", character ? character->GetAttributeAsDword("index", 0) : 0u);
+        for (auto *group : AIGroups) std::erase(group->aGroupShips, actor);
+        std::erase(AIShip::AIShips, actor);
+        // A swap may leave a live actor for the same character: keep its state.
+        const bool shared = character && std::any_of(AIShip::AIShips.begin(), AIShip::AIShips.end(),
+            [&](AIShip *other) { return *other == character; });
+        for (auto *other : AIShip::AIShips)
+        {
+            other->ReleasePoint(actor);
+            if (character && !shared)
+            {
+                other->GetTaskController()->ForgetCharacter(character);
+                if (auto *camera = other->GetCameraController()) camera->ForgetCharacter(character);
+            }
+        }
+        if (character && !shared) Helper.RemoveCharacter(character);
+        delete actor;
+    }
+    Helper.CalculateRelations();
+}
+
 void AIGroup::AddShip(entid_t eidShip, ATTRIBUTES *pACharacter, ATTRIBUTES *pAShip)
 {
     AIShip *pShip = nullptr;
@@ -233,12 +263,16 @@ void AIGroup::Execute(float fDeltaTime)
     if (!isDead() && dtCheckTask.Update(fDeltaTime))
         core.Event(GROUP_CHECKTASKEVENT, "s", (char *)GetName().c_str());
 
+    // A boarding hull swap or capture can delete a ship entity while its actor
+    // is still listed here for a frame; never steer or run a ship with no hull.
     if (!isMainGroup())
     {
         auto fMinimalSpeed = 1e+10f;
         for (auto &aGroupShip : aGroupShips)
         {
-            const auto fCurSpeed = aGroupShip->GetShipBasePointer()->GetCurrentSpeed();
+            auto *hull = aGroupShip->GetShipBasePointer();
+            if (!hull) continue;
+            const auto fCurSpeed = hull->GetCurrentSpeed();
             if (fCurSpeed < fMinimalSpeed)
                 fMinimalSpeed = fCurSpeed;
         }
@@ -246,20 +280,20 @@ void AIGroup::Execute(float fDeltaTime)
         const auto bSetFixedSpeed = sCommand == "move";
 
         for (auto &aGroupShip : aGroupShips)
-            aGroupShip->GetShipBasePointer()->SetFixedSpeed(bSetFixedSpeed, fMinimalSpeed);
+            if (auto *hull = aGroupShip->GetShipBasePointer())
+                hull->SetFixedSpeed(bSetFixedSpeed, fMinimalSpeed);
     }
 
     for (auto &aGroupShip : aGroupShips)
-        aGroupShip->Execute(fDeltaTime);
+        if (aGroupShip->GetShipPointer())
+            aGroupShip->Execute(fDeltaTime);
 }
 
 void AIGroup::Realize(float fDeltaTime)
 {
-    uint32_t i;
-    for (i = 0; i < aGroupShips.size(); i++)
-    {
-        aGroupShips[i]->Realize(fDeltaTime);
-    }
+    for (auto *ship : aGroupShips)
+        if (ship->GetShipPointer())
+            ship->Realize(fDeltaTime);
 }
 
 bool AIGroup::isDead()

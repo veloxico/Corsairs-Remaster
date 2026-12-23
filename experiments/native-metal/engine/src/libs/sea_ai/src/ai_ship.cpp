@@ -803,10 +803,15 @@ bool AIShip::RefreshHull(ATTRIBUTES *ship, int oldCharge)
 // static members
 AIShip *AIShip::FindShip(ATTRIBUTES *pACharacter)
 {
+    // Prefer the actor that still has a ship entity (a swap can briefly list two).
+    AIShip *fallback = nullptr;
     for (auto &AIShip : AIShips)
         if (*AIShip == pACharacter)
-            return AIShip;
-    return nullptr;
+        {
+            if (AIShip->GetShipPointer()) return AIShip;
+            if (!fallback) fallback = AIShip;
+        }
+    return fallback;
 }
 
 void AIShip::ReloadCannons(ATTRIBUTES *pACharacter)

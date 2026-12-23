@@ -8,6 +8,8 @@
 //
 //============================================================================================
 
+#include "string_compare.hpp"
+#include <string_view>
 #include "wdm_storm.h"
 
 #include "wdm_camera.h"
@@ -152,7 +154,18 @@ WdmStorm::~WdmStorm()
 
 bool WdmStorm::IsTsunami() const
 {
-    return saveAttribute && saveAttribute->GetAttribute("tsunamiSeverity");
+    return saveAttribute && ATTRIBUTES::IsLive(saveAttribute) && saveAttribute->GetAttribute("tsunamiSeverity");
+}
+
+bool WdmStorm::HasLiveSaveAttribute()
+{
+    if (!saveAttribute) return false;
+    const char *name = ATTRIBUTES::IsLive(saveAttribute) ? saveAttribute->GetThisName() : nullptr;
+    if (name && storm::iEquals(std::string_view(name), std::string_view(saveAttributeName))) return true;
+    // The descriptor is gone: forget it and let the storm fade out.
+    saveAttribute = nullptr;
+    if (!killMe) isKl = true;
+    return false;
 }
 
 void WdmStorm::InitTsunami()
@@ -426,7 +439,7 @@ bool WdmStorm::CheckIntersection(float x, float z, float r, const WdmShip *ship)
 
 void WdmStorm::DispatchTrafficContacts(float delta)
 {
-    if (!saveAttribute || !std::isfinite(delta) || delta <= 0.0f || wdmObjects->isPause ||
+    if (!HasLiveSaveAttribute() || !std::isfinite(delta) || delta <= 0.0f || wdmObjects->isPause ||
         !IsActive() || isKl || killMe) return;
     const bool tsunami = IsTsunami();
     for (auto *ship : wdmObjects->ships)
@@ -454,6 +467,7 @@ void WdmStorm::DispatchTrafficContacts(float delta)
 // Calculations
 void WdmStorm::Update(float dltTime)
 {
+    HasLiveSaveAttribute();
     if (IsTsunami()) { UpdateTsunami(dltTime); return; }
     const float previousActivation = isActiveTime;
     if (isActiveTime >= 0.0f)
@@ -689,6 +703,7 @@ void WdmStorm::LRender(VDX9RENDER *rs)
 void WdmStorm::SetSaveAttribute(ATTRIBUTES *save)
 {
     saveAttribute = save;
+    saveAttributeName = save && save->GetThisName() ? save->GetThisName() : "";
     if (!saveAttribute)
         return;
     pos.x = saveAttribute->GetAttributeAsFloat("px", pos.x);
@@ -726,7 +741,7 @@ void WdmStorm::SetSaveAttribute(ATTRIBUTES *save)
 
 void WdmStorm::DeleteUpdate()
 {
-    if (!saveAttribute)
+    if (!HasLiveSaveAttribute())
         return;
     const char *pnt = saveAttribute->GetAttribute("needDelete");
     if (pnt)
@@ -738,7 +753,7 @@ void WdmStorm::DeleteUpdate()
 // Updating stored data
 void WdmStorm::UpdateSaveData()
 {
-    if (!saveAttribute)
+    if (!HasLiveSaveAttribute())
         return;
     if (tsunamiReady && IsTsunami())
     {
@@ -793,7 +808,7 @@ void WdmStorm::UpdateSaveData()
 
 const char *WdmStorm::GetId() const
 {
-    if (saveAttribute)
+    if (saveAttribute && ATTRIBUTES::IsLive(saveAttribute))
     {
         return saveAttribute->GetThisName();
     }

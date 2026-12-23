@@ -863,10 +863,13 @@ SeaFoamResult modernSeaEvaluateFoam(SeaO o,constant SeaU& u,float3 macroN,float3
             float shoreScale=(u.coastSpec.w>.5f)?(1.f-smoothstep(12.f,60.f,coastDist)):1.f;
             if(shoreScale>.001f) {
                 float waveEnergy=saturate((o.t4.x-1.2f)/6.5f);
-                float swashEdge=(1.f-smoothstep(.02f,.24f,vertDepth))*mix(.24f,.82f,waveEnergy);
+                // Sheltered beaches cap waves below 1 m, where energy is zero. Keep a
+                // lapping swash there: its reach breathes along the shore in ~7 m lobes.
+                float lap=.5f+.5f*sin(u.seaOpticsParams.x*.85f+5.f*seaGradNoiseD(o.worldXZ*.14f).x);
+                float swashEdge=(1.f-smoothstep(.02f,mix(.16f,.34f,lap),vertDepth))*mix(.62f+.20f*lap,.82f,waveEnergy);
                 float surfPhase=vertDepth*2.15f-u.seaOpticsParams.x*1.45f;
                 float surfBand=pow(saturate(.5f+.5f*sin(surfPhase)),2.2f);
-                float shoreReach=(1.f-smoothstep(.20f,3.6f,vertDepth))*mix(.20f,.76f,waveEnergy);
+                float shoreReach=(1.f-smoothstep(.20f,mix(1.5f,3.6f,waveEnergy),vertDepth))*mix(.38f,.76f,waveEnergy);
                 float crestBoost=.55f+.45f*smoothstep(.30f,.72f,o.t4.y);
                 surfPot=max(swashEdge,shoreReach*surfBand*crestBoost)*shoreScale;
             }
@@ -1017,6 +1020,10 @@ SeaFoamResult modernSeaEvaluateFoam(SeaO o,constant SeaU& u,float3 macroN,float3
     // Thin outer lace fringes carry aerated turquoise subsurface tint in daylight.
     float3 aeratedTint=crownLit*float3(.76f,1.02f,1.04f)+foamTint*float3(.01f,.07f,.065f)*dayFactor*(1.f-.55f*storm);
     float3 foamLit=mix(aeratedTint,crownLit,smoothstep(.08f,.44f,foamAlpha));
+    // Swash lies on sunlit sand, which is brighter than the open-water palette:
+    // without this lift it reads as a dirty grey line instead of white foam.
+    float swash=smoothstep(.05f,.35f,surfPot)*(1.f-saturate(u.seaOpticsParams.z))*dayFactor;
+    foamLit=mix(foamLit,foamLit*float3(2.85f,2.60f,2.35f),swash);
     return {foamLit,foamAlpha};
 }
 float seaSunShadowSample(depth2d<float> depthMap,float4 coord,float texelSize) {

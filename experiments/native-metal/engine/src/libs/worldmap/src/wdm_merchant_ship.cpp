@@ -181,7 +181,7 @@ bool WdmMerchantShip::KillTest()
 // Updating stored data
 void WdmMerchantShip::UpdateSaveData()
 {
-    if (!saveAttribute)
+    if (!HasLiveSaveAttribute())
         return;
     WdmEnemyShip::UpdateSaveData();
     saveAttribute->SetAttributeUseFloat("gotoX", gotoPos.x);

@@ -184,13 +184,14 @@ uint64_t PARTICLES::ProcessMessage(MESSAGE &message)
         angles.z = message.Float();
         lifetime = message.Long();
 
+        // Small values are seconds; convert before the system records its life.
+        if (lifetime > 0 && lifetime < 50) lifetime *= 1000;
         auto *pSystem = CreateSystem(ps_name.c_str(), lifetime, CreationCapture);
         if (!pSystem)
             return 0;
 
         pSystem->SetEmitter(pos, angles);
         pSystem->SetDelay(0);
-        if (lifetime > 0 && lifetime < 50) lifetime *= 1000;
         pSystem->SetLifeTime(lifetime);
         return (uintptr_t)pSystem;
 
@@ -212,13 +213,14 @@ uint64_t PARTICLES::ProcessMessage(MESSAGE &message)
         angles.z = message.Float();
         lifetime = message.Long();
 
+        // Small values are seconds; convert before the system records its life.
+        if (lifetime > 0 && lifetime < 50) lifetime *= 1000;
         auto *pSystem = CreateSystem(ps_name.c_str(), lifetime, CreationCapture);
         if (!pSystem)
             return 0;
 
         pSystem->SetEmitter(pos, angles);
         pSystem->SetDelay(0);
-        if (lifetime > 0 && lifetime < 50) lifetime *= 1000;
         pSystem->SetLifeTime(lifetime);
         return (uintptr_t)pSystem;
 
@@ -254,13 +256,14 @@ uint64_t PARTICLES::ProcessMessage(MESSAGE &message)
 
         lifetime = message.Long();
 
+        // Small values are seconds; convert before the system records its life.
+        if (lifetime > 0 && lifetime < 50) lifetime *= 1000;
         auto *pSystem = CreateSystem(ps_name.c_str(), lifetime, CreationCapture);
         if (!pSystem)
             return 0;
 
         pSystem->SetEmitter(pos, angles);
         pSystem->SetDelay(0);
-        if (lifetime > 0 && lifetime < 50) lifetime *= 1000;
         pSystem->SetLifeTime(lifetime);
         return (uintptr_t)pSystem;
 
@@ -470,9 +473,11 @@ void PARTICLES::Realize(uint32_t Delta_Time)
         if (info.LifeTime == 0)
             continue;
 
-        if (info.PassedTime > info.LifeTime)
+        // Stop() of the wrapper does nothing, so looped effects used to burn forever.
+        // Projectile trails (100 s) stay alive: the ball keeps a raw pointer and stops them itself.
+        if (info.PassedTime > info.LifeTime && info.LifeTime < 100000)
         {
-            info.pSystem->Stop();
+            info.pSystem->StopEmitter();
         }
     }
 

@@ -105,6 +105,9 @@ class SEA : public SEA_BASE
     bool weatherWaveProfilesInitialized = false;
     float weatherWaveHeightGain = 1.f;
     float seaSwellEnergy = 0.f;
+    // Swell and chop reach energy * 7.5 m on their own. Keep that inside the
+    // scene's authored cap; every open-sea cap (>= 8 m) leaves it unchanged.
+    float CappedSwellEnergy() const { return std::min(seaSwellEnergy, std::max(0.f, fMaxSeaHeight) / 7.5f); }
     static WeatherWaveProfile ReadWeatherWaveProfile(ATTRIBUTES *attributes);
     void LoadWeatherWaveProfiles();
     void ResetWeatherWaveProfiles();

@@ -14,6 +14,19 @@
 #include "debug-trap.h"
 #include <algorithm>
 
+namespace
+{
+// Root-bone position between frame f and f + 1. The last frame has no
+// successor: interpolating past it read one CVECTOR beyond the bone's array.
+CVECTOR RootFramePos(const Bone &bn, int32_t f, float k)
+{
+    if (!bn.pos || bn.numFrames <= 0) return bn.pos0;
+    if (f < 0) f = 0;
+    if (f >= bn.numFrames - 1) return bn.pos[bn.numFrames - 1];
+    return bn.pos[f] + k * (bn.pos[f + 1] - bn.pos[f]);
+}
+} // namespace
+
 //============================================================================================
 
 // Animation Service Pointer
@@ -310,8 +323,8 @@ void AnimationImp::BuildAnimationMatrices()
                 inmtx.Pos() = bn.pos0;
                 if (j == 0)
                 {
-                    auto p0 = bn.pos[f0] + ki0 * (bn.pos[f0 + 1] - bn.pos[f0]);
-                    auto p1 = bn.pos[f1] + ki1 * (bn.pos[f1 + 1] - bn.pos[f1]);
+                    auto p0 = RootFramePos(bn, f0, ki0);
+                    auto p1 = RootFramePos(bn, f1, ki1);
                     inmtx.Pos() = p0 + kBlend * (p1 - p0);
                 }
 
@@ -351,7 +364,7 @@ void AnimationImp::BuildAnimationMatrices()
                 inmtx = tmpMtx;
                 inmtx.Pos() = bn.pos0;
                 if (j == 0)
-                    inmtx.Pos() = bn.pos[f] + ki * (bn.pos[f + 1] - bn.pos[f]);
+                    inmtx.Pos() = RootFramePos(bn, f, ki);
 
                 // Procedural head look
                 if (j == headBoneIndex && isControllableHead)
@@ -389,7 +402,7 @@ void AnimationImp::BuildAnimationMatrices()
                 inmtx = tmpMtx;
                 inmtx.Pos() = bn.pos0;
                 if (j == 0)
-                    inmtx.Pos() = bn.pos[f] + ki * (bn.pos[f + 1] - bn.pos[f]);
+                    inmtx.Pos() = RootFramePos(bn, f, ki);
 
                 // Procedural head look
                 if (j == headBoneIndex && isControllableHead)

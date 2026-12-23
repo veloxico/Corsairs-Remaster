@@ -177,7 +177,7 @@ inline std::vector<AutoTarget> hostileTargets(ATTRIBUTES *owner, const CVECTOR &
     };
     for (auto *ship : AIShip::AIShips)
     {
-        if (!ship || ship->isDead() || ship->GetACharacter() == owner ||
+        if (!ship || !ship->GetShipPointer() || ship->isDead() || ship->GetACharacter() == owner ||
             !ship->GetACharacter() || !Helper.isEnemy(owner, ship->GetACharacter())) continue;
         auto *model = ship->GetModel();
         auto *root = model ? model->GetNode(0) : nullptr;

@@ -248,12 +248,10 @@ void SUNGLOW::GenerateSunGlow()
     iOldTex[nTex++] = iOverflowTex;
     iOldTex[nTex++] = iReflTexture;
 
-    if (Flares.sTexture.size())
-        iFlareTex = pRS->TextureCreate(static_cast<const char *>(Flares.sTexture.c_str()));
-    if (Glow.sSunTexture.size())
-        iSunTex = pRS->TextureCreate(static_cast<const char *>(Glow.sSunTexture.c_str()));
-    if (Glow.sMoonTexture.size())
-        iMoonTex = pRS->TextureCreate(static_cast<const char *>(Glow.sMoonTexture.c_str()));
+    // The old id is released below: never keep it when no texture replaces it.
+    iFlareTex = Flares.sTexture.size() ? pRS->TextureCreate(static_cast<const char *>(Flares.sTexture.c_str())) : -1;
+    iSunTex = Glow.sSunTexture.size() ? pRS->TextureCreate(static_cast<const char *>(Glow.sSunTexture.c_str())) : -1;
+    iMoonTex = Glow.sMoonTexture.size() ? pRS->TextureCreate(static_cast<const char *>(Glow.sMoonTexture.c_str())) : -1;
 #ifdef STORM_METAL_DYNAMIC_SKY_BRIDGE
     if (sMoonRadianceTexture != Glow.sMoonTexture || iMoonRadianceTexture != iMoonTex)
     {
@@ -262,12 +260,9 @@ void SUNGLOW::GenerateSunGlow()
         iMoonRadianceTexture = iMoonTex;
     }
 #endif
-    if (Glow.sGlowTexture.size())
-        iSunGlowTex = pRS->TextureCreate(static_cast<const char *>(Glow.sGlowTexture.c_str()));
-    if (Overflow.sTexture.size())
-        iOverflowTex = pRS->TextureCreate(static_cast<const char *>(Overflow.sTexture.c_str()));
-    if (Reflection.sTexture.size())
-        iReflTexture = pRS->TextureCreate(Reflection.sTexture.c_str());
+    iSunGlowTex = Glow.sGlowTexture.size() ? pRS->TextureCreate(static_cast<const char *>(Glow.sGlowTexture.c_str())) : -1;
+    iOverflowTex = Overflow.sTexture.size() ? pRS->TextureCreate(static_cast<const char *>(Overflow.sTexture.c_str())) : -1;
+    iReflTexture = Reflection.sTexture.size() ? pRS->TextureCreate(Reflection.sTexture.c_str()) : -1;
 
     for (int32_t n = 0; n < nTex; n++)
         if (iOldTex[n] >= 0)

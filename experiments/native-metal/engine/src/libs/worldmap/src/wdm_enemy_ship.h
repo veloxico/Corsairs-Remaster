@@ -91,8 +91,13 @@ class WdmEnemyShip : public WdmShip
     bool isLookOnPlayer;
 
     ATTRIBUTES *saveAttribute;
+    // Scripts may delete worldMap.encounters.<id> while this ship lives.
+    // Drop the pointer (and fade the ship out) once its descriptor is gone.
+    bool HasLiveSaveAttribute();
 
   private:
+    std::string saveAttributeName;
+
     void UpdateVisibility(float dltTime);
     void UpdateSinking(float dltTime);
     void UpdateCannonSmoke(float dltTime);

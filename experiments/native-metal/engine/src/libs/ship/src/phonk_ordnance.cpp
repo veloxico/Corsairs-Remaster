@@ -6924,6 +6924,9 @@ void SHIP::ExecutePhonkOrdnance(uint32_t deltaTime)
                 const auto myAnchorWorld = myModel->mtx * cable.playerLocalAnchor;
                 cable.restingLength = std::max(25.f, std::sqrt(~(hitWorld - myAnchorWorld)));
                 cable.active = true;
+                // One cable per target: stacked cables multiplied the tow force
+                // and position correction with every 0.25 s click.
+                std::erase_if(state.harpoonCables, [&](const auto &c) { return c.targetShip == cable.targetShip; });
                 state.harpoonCables.push_back(cable);
                 proj.active = false;
                 receiver->ApplyHullContactMotion(proj.velocity * .05f, 0.f, receiver->State.vPos, receiver->State.vAng.y, 0);
@@ -6931,6 +6934,14 @@ void SHIP::ExecutePhonkOrdnance(uint32_t deltaTime)
             proj.position = nextPos;
         }
         std::erase_if(state.harpoonProjectiles, [](const auto &p) { return !p.active; });
+    }
+    else if (!state.harpoonCables.empty() || !state.harpoonProjectiles.empty())
+    {
+        // Release is only readable while Phonk is active. Without this, turning
+        // the mode off (or dying) froze harpoons in the air and left cables that
+        // yanked a far-away target back on re-activation with a stale length.
+        state.harpoonCables.clear();
+        state.harpoonProjectiles.clear();
     }
     CVECTOR blastListener = GetPos();
     if (pRS) {
@@ -7052,6 +7063,7 @@ void SHIP::ExecutePhonkOrdnance(uint32_t deltaTime)
             cable.targetLocalAnchor = ShipWorldToLocal(*recShip, hitWorldPoint);
             cable.restingLength = std::max(20.0f, std::sqrt(~(hitWorldPoint - playerBowWorld)));
             cable.active = true;
+            std::erase_if(state.harpoonCables, [&](const auto &c) { return c.targetShip == cable.targetShip; });
             state.harpoonCables.push_back(cable);
             recShip->ApplyHullContactMotion(camDir * 15.0f, 0.0f, recShip->State.vPos, recShip->State.vAng.y, 0);
         }
@@ -8485,7 +8497,7 @@ void SHIP::DrawPhonkOrdnanceForOwner(SHIP *sourceShip, entid_t fortModel, uint64
         {
             if (!cable.active) continue;
             auto *targetShip = static_cast<SHIP *>(core.GetEntityPointer(cable.targetShip));
-            if (!targetShip || !targetShip->GetModel()) continue;
+            if (!targetShip || !targetShip->GetModel() || targetShip->isDead()) continue;
             const CVECTOR p1 = myModel->mtx * cable.playerLocalAnchor;
             const CVECTOR p2 = targetShip->GetModel()->mtx * cable.targetLocalAnchor;
             const float distance = std::sqrt(~(p2 - p1));

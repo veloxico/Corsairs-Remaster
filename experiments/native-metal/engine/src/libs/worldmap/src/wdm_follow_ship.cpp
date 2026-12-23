@@ -63,7 +63,7 @@ void WdmFollowShip::FindMoveForce()
 {
     if (!wdmObjects->playerShip) { mx = mz = 0.0f; return; }
     const bool avoid = ShouldAvoidPlayer();
-    if (saveAttribute && saveAttribute->GetAttributeAsDword("trafficPlayerAware"))
+    if (HasLiveSaveAttribute() && saveAttribute->GetAttributeAsDword("trafficPlayerAware"))
     {
         auto *map = wdmObjects->wm ? wdmObjects->wm->AttributesPointer : nullptr;
         if (!avoid && !saveAttribute->GetAttributeAsDword("trafficTargetPlayer") && map)

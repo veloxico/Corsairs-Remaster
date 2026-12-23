@@ -1526,7 +1526,12 @@ bool ISLAND::CreateHeightMap(const std::string_view &pDir, const std::string_vie
         auto pI = fio->OpenIniFile(iniName.c_str());
         if (preparedAtlas && !pI)
             throw std::runtime_error("SEA_ATLAS_DEPTH: missing prepared navigation metadata: " + iniName);
-        Assert(pI.get());
+        if (!pI)
+        {
+            // Legacy cache without metadata: keep the loaded depth, skip the check.
+            core.Trace("Island: missing depth metadata %s", iniName.c_str());
+            return true;
+        }
 
         CVECTOR vTmpBoxCenter, vTmpBoxSize;
         pI->ReadString("Main", "vBoxCenter", str_tmp, sizeof(str_tmp) - 1, "1.0,1.0,1.0");
@@ -1643,7 +1648,13 @@ bool ISLAND::CreateHeightMap(const std::string_view &pDir, const std::string_vie
     if (!pI)
     {
         pI = fio->CreateIniFile(iniName.c_str(), false);
-        Assert(pI.get());
+        // A read-only or missing foam folder only loses the cache metadata;
+        // the depth map is already built in memory, so never dereference null.
+        if (!pI)
+        {
+            core.Trace("Island: can't create depth metadata %s", iniName.c_str());
+            return true;
+        }
     }
     char str[512];
     pI->WriteString("Main", "DepthFile", (char *)fileName.c_str());

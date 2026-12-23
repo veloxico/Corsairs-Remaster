@@ -148,11 +148,12 @@ void WEATHER::ApplyWeatherConditions()
     const auto stormPhase=storm_weather::authored::phase(hour);
     const bool authoredStorm=weatherOutside&&weatherStormPaletteValid;
     const float stormAmount=authoredStorm?storm_weather::authored::amount(c.coverage,storm_weather::authored::density(c.coverage)):0.f;
-    const auto color=[this,fraction,first,next,stormPhase,stormAmount,authoredStorm](unsigned channel,uint32_t fallback) {
+    const auto color=[this,fraction,first,next,stormPhase,authoredStorm](unsigned channel,uint32_t fallback,float stormAmount,float clearGain=1.f) {
         const uint32_t start=weatherPaletteValid?weatherPalette[first][channel]:fallback;
         const uint32_t end=weatherPaletteValid?weatherPalette[next][channel]:start;
-        const uint32_t clear=WeatherBlendColor(start,end,fraction);
+        uint32_t clear=WeatherBlendColor(start,end,fraction);
         if (!authoredStorm) return clear;
+        clear=(clear&0xff000000u)|(WeatherBlendColor(0u,clear,clearGain)&0x00ffffffu);
         uint32_t storm=WeatherBlendColor(weatherStormPalette[stormPhase.current][channel],
                                          weatherStormPalette[stormPhase.next][channel],stormPhase.blend);
         // Storm clouds at night/twilight must never brighten fog/ambient above
@@ -170,7 +171,7 @@ void WEATHER::ApplyWeatherConditions()
         }
         return WeatherBlendColor(clear,storm,stormAmount);
     };
-    dwColors[whc_fog_color]=color(0,dwColors[whc_fog_color]);
+    dwColors[whc_fog_color]=color(0,dwColors[whc_fog_color],stormAmount);
     // Older states without the optional authored storm colors retain their
     // existing fog response. Current binds use shipped DayStorm RGB above.
     if (!authoredStorm) {
@@ -186,6 +187,21 @@ void WEATHER::ApplyWeatherConditions()
         }
         dwColors[whc_fog_color]=weatherFog;
     }
-    dwColors[whc_sun_ambient]=color(1,dwColors[whc_sun_ambient]);
-    dwColors[whc_sun_color]=color(2,dwColors[whc_sun_color]);
+    const uint32_t hourSun=color(2,dwColors[whc_sun_color],0.f);
+    uint32_t ambient=color(1,dwColors[whc_sun_ambient],
+                           storm_weather::authored::ambientStorm(stormAmount,c.storm),
+                           weatherPaletteValid?storm_weather::authored::overcastAmbient(stormAmount,c.storm,c.rain):1.f);
+    // The moon shares the height channel, so only a present sun may fill the deck.
+    const float fill=weatherPaletteValid&&!bMoonPresent
+        ?storm_weather::authored::overcastFill(stormAmount,c.storm,c.rain,fFloats[whf_sun_height_angle]):0.f;
+    if (fill>0.f) {
+        uint32_t lit=ambient&0xff000000u;
+        for (unsigned shift=0;shift<24;shift+=8) {
+            const float v=float((ambient>>shift)&255u)+float((hourSun>>shift)&255u)*fill;
+            lit|=uint32_t(std::clamp(v,0.f,255.f))<<shift;
+        }
+        ambient=lit;
+    }
+    dwColors[whc_sun_ambient]=ambient;
+    dwColors[whc_sun_color]=color(2,dwColors[whc_sun_color],stormAmount);
 }

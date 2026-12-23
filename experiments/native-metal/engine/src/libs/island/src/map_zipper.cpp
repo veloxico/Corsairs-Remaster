@@ -28,8 +28,12 @@ MapZipper::~MapZipper()
 
 void MapZipper::UnInit()
 {
-    STORM_DELETE(pWordTable);
+    // Load() may fail right after UnInit() and DoZip() then calls it again:
+    // both pointers must be cleared, or the second pass double-frees.
+    delete[] pWordTable;
+    pWordTable = nullptr;
     free(pRealData);
+    pRealData = nullptr;
 }
 
 void MapZipper::DoZip(uint8_t *pSrc, uint32_t _dwSizeX)
@@ -84,7 +88,10 @@ void MapZipper::DoZip(uint8_t *pSrc, uint32_t _dwSizeX)
             pWordTable[i] = static_cast<uint16_t>(0x8000) | static_cast<uint16_t>(byTest);
     }
     dwNumRealBlocks = dwRealIndex;
-    pRealData = static_cast<uint8_t *>(realloc(pRealData, dwRealIndex * dwBlockSize * dwBlockSize));
+    // Keep at least one byte: isLoaded() tests pRealData, even for a flat map.
+    const uint32_t realBytes = dwRealIndex ? dwRealIndex * dwBlockSize * dwBlockSize : 1;
+    if (auto *shrunk = static_cast<uint8_t *>(realloc(pRealData, realBytes)))
+        pRealData = shrunk;
 
     for (y = 0; y < _dwSizeX; y++)
         for (x = 0; x < _dwSizeX; x++)

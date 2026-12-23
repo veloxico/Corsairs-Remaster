@@ -8,6 +8,7 @@
 
 #ifdef STORM_METAL_DYNAMIC_SKY_BRIDGE
 #include "authored_weather.hpp"
+#include "texture_material_compat.hpp"
 extern "C" bool StormMetalBeginDynamicSky(void *device, float hour, float deltaSeconds, float cloudCoverage,
                                             float cloudDensity, float windAngle, float windSpeed,
                                             float legacyTextureBlend, float sunX, float sunY, float sunZ,
@@ -476,9 +477,10 @@ void SKY::CacheSolarSource(int32_t (&textures)[SKY_NUM_TEXTURES])
         auto *texture=textures[face]>=0?static_cast<storm_render::Texture *>(pRS->GetTextureFromID(textures[face])):nullptr;
         if(!texture) {ready=false;continue;}
         pRS->GetLevelDesc(texture,0,&desc[face]);
-        // All shipped sky faces retain ARGB32 CPU bytes. Unsupported or
-        // missing data is a source rejection, never a relative-brightness sun.
-        if(desc[face].Format!=storm_render::AssetFormat::A8R8G8B8 || !desc[face].Width || !desc[face].Height ||
+        // Sky faces retain their authored CPU bytes: ARGB32 or, in the shipped
+        // game, DXT5. Unsupported or missing data is a source rejection, never
+        // a relative-brightness sun.
+        if(!storm_metal::compat::texelReadable(desc[face].Format) || !desc[face].Width || !desc[face].Height ||
            pRS->LockRect(texture,0,&locks[face],nullptr,storm_render::lock::readOnly)!=storm_render::result::ok) {
             ready=false;continue;
         }
@@ -488,8 +490,7 @@ void SKY::CacheSolarSource(int32_t (&textures)[SKY_NUM_TEXTURES])
         const auto &d=desc[coordinate.face];
         const unsigned x=std::min(unsigned(std::clamp(coordinate.u,0.f,1.f)*d.Width),d.Width-1);
         const unsigned y=std::min(unsigned(std::clamp(coordinate.v,0.f,1.f)*d.Height),d.Height-1);
-        return reinterpret_cast<const uint32_t *>(static_cast<const uint8_t *>(locks[coordinate.face].pBits)+
-                                                y*locks[coordinate.face].Pitch)[x];
+        return storm_metal::compat::readTexel(d.Format,locks[coordinate.face].pBits,locks[coordinate.face].Pitch,x,y);
     };
     if(ready) {
         source=storm_metal::findAuthoredSolarSource(pixelAt);
@@ -1008,7 +1009,7 @@ float SKY::CalculateAlphaForSun(const CVECTOR &vSunPos, float fSunSize)
                 if(!texture || !texture->GetLevelCount())return 1.f;
                 const auto level=std::min(mip,texture->GetLevelCount()-1u);
                 if(pRS->GetLevelDesc(texture,level,&d)!=storm_render::result::ok ||
-                   d.Format!=storm_render::AssetFormat::A8R8G8B8 || !d.Width || !d.Height)return 1.f;
+                   !storm_metal::compat::texelReadable(d.Format) || !d.Width || !d.Height)return 1.f;
                 storm_render::LockedRect lock{};
                 if(pRS->LockRect(texture,level,&lock,nullptr,storm_render::lock::readOnly)!=storm_render::result::ok)return 1.f;
                 // These authored images retain their CPU bytes. One read-only
@@ -1016,10 +1017,10 @@ float SKY::CalculateAlphaForSun(const CVECTOR &vSunPos, float fSunSize)
                 const float x=std::clamp(c.u*d.Width-.5f,0.f,float(d.Width-1));
                 const float y=std::clamp(c.v*d.Height-.5f,0.f,float(d.Height-1));
                 const uint32_t x0=uint32_t(x),y0=uint32_t(y),x1=std::min(x0+1,d.Width-1),y1=std::min(y0+1,d.Height-1);
-                const auto row=[&](uint32_t yy){return reinterpret_cast<const uint32_t *>(
-                    static_cast<const uint8_t *>(lock.pBits)+yy*lock.Pitch);};
-                const float a=std::lerp(float(row(y0)[x0]>>24),float(row(y0)[x1]>>24),x-x0);
-                const float b=std::lerp(float(row(y1)[x0]>>24),float(row(y1)[x1]>>24),x-x0);
+                const auto tap=[&](uint32_t xx,uint32_t yy){
+                    return float(storm_metal::compat::readTexel(d.Format,lock.pBits,lock.Pitch,xx,yy)>>24);};
+                const float a=std::lerp(tap(x0,y0),tap(x1,y0),x-x0);
+                const float b=std::lerp(tap(x0,y1),tap(x1,y1),x-x0);
                 pRS->UnlockRect(texture,level);
                 return std::lerp(a,b,y-y0)/255.f;
             };

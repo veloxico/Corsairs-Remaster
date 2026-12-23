@@ -39,6 +39,7 @@ struct STEXTURE
     uint32_t hash;
     int32_t ref;
     uint32_t dwSize;
+    uint32_t hdBytes; // extra level taken from the HD pack, 0 when not used
     bool isCubeMap;
     bool loaded;
 };

@@ -433,7 +433,11 @@ bool Character::UpdateRoundhouse(float seconds)
             const bool supported = node >= 0 && ground <= pelvis.y+0.05f && pelvis.y-ground <= height &&
                                    HasCollisionSupport(*location,pelvis,ground);
             if (!supported && state.time >= 5.0f && !state.recoveryClassified) fallPolicy(false);
-            const bool useAnchor = !supported && state.time >= 5.0f && state.protectedRecovery;
+            // A living actor that came to rest off the walkable patch (a crate,
+            // cannon, ledge or hold) recovers at its saved navigation anchor.
+            // Mortal actors used to stay a live ragdoll forever there, with AI,
+            // hits and attacks suppressed, which soft-locked fights and quests.
+            const bool useAnchor = !supported && state.time >= 5.0f && state.recoveryNode >= 0;
             if (!supported)
             {
                 node = useAnchor ? state.recoveryNode : -1;

@@ -176,6 +176,7 @@ class WorldMap : public Entity
     float seaTime = -1.f;
     std::string seaIsland;
     uint32_t seaResidencyMs = 0;
+    bool restoreSeaTraffic = false; // resident map closed: rebuild distant fleets
     uint32_t seaTrafficAccumMs = 500;
     bool worldReleased = false;
 

@@ -1,4 +1,5 @@
 #include "texture_material_compat.hpp"
+#include "authored_solar.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -26,7 +27,38 @@ static std::vector<uint8_t> decode(const fs::path &path, storm_render::AssetForm
     require(decodeToRgba(expected, header.width, header.height, payload.data(), payload.size(), pitch, rgba),
             "decode failed: " + path.string());
     require(rgba.size() == size_t(header.width) * header.height * 4, "wrong decoded extent");
+    // Single-texel CPU reads must agree with the decoder the GPU upload uses.
+    if (storm_metal::compat::texelReadable(expected))
+        for (int y = 0; y < header.height; ++y) for (int x = 0; x < header.width; ++x) {
+            const uint32_t texel = storm_metal::compat::readTexel(expected, payload.data(), int(pitch), x, y);
+            const uint8_t *q = rgba.data() + (size_t(y) * header.width + x) * 4;
+            require(texel == (uint32_t(q[3]) << 24 | uint32_t(q[0]) << 16 | uint32_t(q[1]) << 8 | q[2]),
+                    "texel read differs from decode: " + path.string());
+        }
     return rgba;
+}
+
+// The shipped skies are DXT5. Their painted sun drives the outdoor directional
+// light, so a format rejection silently removes daylight from the whole game.
+static float skySunGain(const fs::path &directory) {
+    const char *names[] = {"sky_FR.tga.tx", "sky_LF.tga.tx", "sky_BK.tga.tx", "sky_RT.tga.tx", "sky_UP.tga.tx"};
+    struct Face { unsigned width, height; storm_render::AssetFormat format; std::vector<uint8_t> payload; int pitch; } faces[5];
+    for (int i = 0; i < 5; ++i) {
+        std::ifstream input(directory / names[i], std::ios::binary); require(bool(input), "missing sky: " + directory.string());
+        TxHeader header{}; input.read(reinterpret_cast<char *>(&header), sizeof(header));
+        auto &f = faces[i]; f.width = header.width; f.height = header.height; f.format = storm_render::AssetFormat(header.format);
+        // TX stores uncompressed skies by enum, compressed skies by FourCC.
+        require(storm_metal::compat::texelReadable(f.format), "sky format the sun detector cannot read: " + directory.string());
+        f.payload.resize(header.mipSize); input.read(reinterpret_cast<char *>(f.payload.data()), f.payload.size());
+        f.pitch = f.format == storm_render::AssetFormat::A8R8G8B8 ? f.width * 4
+                : (f.width + 3) / 4 * (f.format == storm_render::AssetFormat::DXT1 ? 8 : 16);
+    }
+    return storm_metal::findAuthoredSolarSource([&](storm_metal::AuthoredSkyCoordinate c) {
+        const auto &f = faces[c.face];
+        return storm_metal::compat::readTexel(f.format, f.payload.data(), f.pitch,
+            std::min(unsigned(std::clamp(c.u, 0.f, 1.f) * f.width), f.width - 1),
+            std::min(unsigned(std::clamp(c.v, 0.f, 1.f) * f.height), f.height - 1));
+    }).gain;
 }
 
 static std::pair<size_t, size_t> alphaRange(const std::vector<uint8_t> &rgba) {
@@ -54,6 +86,11 @@ int main(int argc, char **argv) {
         else require(!transparent && !partial, std::string("opaque DXT1 changed alpha class: ") + asset.name);
         std::cout << asset.name << " transparent=" << transparent << " partial=" << partial << '\n';
     }
+    for (const char *day : {"07", "10", "13", "16", "19"})
+        require(skySunGain(root / "WEATHER/SKIES" / day) > .5f, std::string("daytime sky lost its sun: ") + day);
+    for (const char *night : {"01", "24"})
+        require(skySunGain(root / "WEATHER/SKIES" / night) == 0.f, std::string("night sky gained a sun: ") + night);
+    std::cout << "shipped skies: daytime sun present, night sun absent\n";
     using namespace storm_metal::compat;
     require(alphaCompare(storm_render::CompareGreater, 161, 160) && !alphaCompare(storm_render::CompareGreater, 160, 160), "alpha-test edge");
     Float4 src{.2f,.4f,.6f,.25f},dst{.8f,.6f,.4f,.75f};auto mod=textureOp(storm_render::TextureOpModulate,src,dst,{},{},{},{},{});

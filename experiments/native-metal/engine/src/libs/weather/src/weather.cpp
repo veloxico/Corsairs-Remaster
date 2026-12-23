@@ -305,6 +305,8 @@ void WEATHER::SetCommonStates()
 
 #ifdef STORM_METAL_WEATHER_VISUAL_STATE
     GetVisualVector(whv_sun_pos,&vSun);
+    if (!bMoonPresent && core.GetEntityId("location"))
+        storm_weather::authored::raiseLandSun(vSun.x, vSun.y, vSun.z, fSunHeightAngle);
 #else
     if (fFloats[whf_time_speed] == 0.f)
     {
