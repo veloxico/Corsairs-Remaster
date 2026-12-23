@@ -18,6 +18,8 @@ src="$work/src"; git init -q "$src"
 mkdir -p "$src/tools" "$src/experiments/native-metal/inputs"
 echo '{}' > "$src/experiments/native-metal/inputs/manifest.json"
 printf 'import os, pathlib, sys\npathlib.Path(os.environ["MARKER"]).touch()\nsys.exit(3)\n' > "$src/tools/prepare_metal_inputs.py"
+mkdir -p "$src/docs/evidence" "$src/docs/guide"; echo big > "$src/docs/evidence/big.bin"; echo text > "$src/docs/guide/a.md"
+git -C "$src" config uploadpack.allowFilter true; git -C "$src" config uploadpack.allowAnySHA1InWant true
 git -C "$src" add -A
 commit() { # DATE [git options]
     local when="$1"; shift
@@ -60,4 +62,23 @@ for state in "first download" "existing copy"; do
         check "$state: ${row%%:*}" "${row%%:*}" "${row##*:}"
     done
 done
+
+expect() { # NAME COMMAND...
+    local name="$1"; shift
+    if "$@"; then echo "PASS $name"; else echo "FAIL $name"; failures=$((failures + 1)); fi
+}
+repo="$cache/repo"
+missing() { git -C "$1" rev-list --objects --all --missing=print | grep -q "^?$(git -C "$src" rev-parse trusted:docs/evidence/big.bin)"; }
+clean() { [[ -z "$(git -C "$1" status --porcelain)" ]]; }
+rm -rf "$cache"; mkdir -p "$repo.part/.git"   # leftovers of an interrupted download
+check "after an interrupted download" trusted run
+expect "evidence is not checked out" test ! -e "$repo/docs/evidence"
+expect "evidence is not downloaded" missing "$repo"
+expect "other files are present" test -f "$repo/docs/guide/a.md"
+expect "workspace is clean" clean "$repo"
+expect "no partial folder is left" test ! -e "$repo.part"
+git -C "$repo" sparse-checkout disable        # a workspace made by an older updater
+check "older full workspace" trusted run
+expect "evidence leaves the older workspace" test ! -e "$repo/docs/evidence"
+expect "older workspace stays clean" clean "$repo"
 exit "$failures"

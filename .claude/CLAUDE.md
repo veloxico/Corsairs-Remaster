@@ -35,6 +35,8 @@ then push the same commit to `combat-fixes` and `release` when the owner approve
 - Make ordinary commits with `git commit --no-gpg-sign`: a personal or work signing key must not end up in public history.
 - After changing the updater run `tools/test_release_signature.sh`.
 
+The updater leaves `docs/evidence` out of the player's download, so nothing in the build or staging path may read it.
+
 The bundle identifier and the player folder `~/Library/Application Support/Iddictive Corsairs` keep their old names on
 purpose: renaming them would detach existing saves and settings.
 

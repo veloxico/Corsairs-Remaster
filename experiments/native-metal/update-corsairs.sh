@@ -20,6 +20,10 @@ DEFAULT_APP="/Applications/Corsairs Remaster.app"
 BUNDLE_ID="us.iddictive.corsairs"
 MIN_FREE_KB=$((12 * 1024 * 1024))
 
+# Generated animations are checked byte for byte. Python 3.12+ sums floats differently,
+# so a Homebrew python3 would fail that check: use the system tools first.
+export PATH="/usr/bin:/bin:/usr/sbin:/sbin:${PATH:-}"
+
 WAIT_PID=""
 APP_PATH="$DEFAULT_APP"
 DRY_RUN=0
@@ -337,13 +341,13 @@ log_msg "[3/6] Получение свежего кода с GitHub..."
 
 # Nothing from a new revision may reach the disk or run before this passes.
 require_trusted_release() {
-    local revision="$1" released
-    if ! verify_release "$REPO_DIR" "$revision"; then
+    local repo="$1" revision="$2" released
+    if ! verify_release "$repo" "$revision"; then
         log_msg "  СТОП: у обновления нет подписи владельца. Ничего не установлено."
         return 1
     fi
     # A genuine but older release must not replace a newer game.
-    released=$(git -C "$REPO_DIR" show -s --format=%ct "$revision")
+    released=$(git -C "$repo" show -s --format=%ct "$revision")
     if (( released < installed_time )); then
         log_msg "  СТОП: предложенная версия старше установленной. Ничего не установлено."
         return 1
@@ -351,13 +355,24 @@ require_trusted_release() {
     log_msg "  OK: подпись обновления проверена."
 }
 
+# Past investigations (over 1 GB) are not needed to build the game. With a partial
+# clone, files left out here are not downloaded either.
+skip_evidence() {
+    git -C "$1" sparse-checkout set --no-cone '/*' '!/docs/evidence/' 2>&1 | tee -a "$LOG_FILE"
+}
+
 if [[ ! -d "$REPO_DIR/.git" ]]; then
+    # The folder gets its final name only when complete, so an interrupted download
+    # cannot be mistaken for a workspace with local edits next time.
+    fresh="$REPO_DIR.part"
     mkdir -p "$(dirname "$REPO_DIR")"
-    rm -rf "$REPO_DIR"
-    git clone --depth 1 --filter=blob:none --single-branch --branch "$UPDATE_BRANCH" --no-checkout --progress "$REPO_URL" "$REPO_DIR" 2>&1 | tee -a "$LOG_FILE"
-    require_trusted_release HEAD || { rm -rf "$REPO_DIR"; exit 1; }
-    git -C "$REPO_DIR" checkout "$UPDATE_BRANCH" 2>&1 | tee -a "$LOG_FILE"
-    git -C "$REPO_DIR" submodule update --init --recursive --depth 1 2>&1 | tee -a "$LOG_FILE"
+    rm -rf "$REPO_DIR" "$fresh"
+    git clone --depth 1 --filter=blob:none --single-branch --branch "$UPDATE_BRANCH" --no-checkout --progress "$REPO_URL" "$fresh" 2>&1 | tee -a "$LOG_FILE"
+    require_trusted_release "$fresh" HEAD || { rm -rf "$fresh"; exit 1; }
+    skip_evidence "$fresh"
+    git -C "$fresh" checkout --progress "$UPDATE_BRANCH" 2>&1 | tee -a "$LOG_FILE"
+    git -C "$fresh" submodule update --init --recursive --depth 1 2>&1 | tee -a "$LOG_FILE"
+    mv "$fresh" "$REPO_DIR"
 else
     cd "$REPO_DIR"
     if [[ -n "$(git status --porcelain)" ]]; then
@@ -369,11 +384,12 @@ else
         # A workspace left by the original project keeps its cache but follows this repository.
         git remote set-url origin "$REPO_URL"
         git fetch --depth 1 origin "$UPDATE_BRANCH" 2>&1 | tee -a "$LOG_FILE"
-        require_trusted_release FETCH_HEAD || exit 1
+        require_trusted_release "$REPO_DIR" FETCH_HEAD || exit 1
+        skip_evidence "$REPO_DIR"
         git checkout -B "$UPDATE_BRANCH" FETCH_HEAD 2>&1 | tee -a "$LOG_FILE"
     else
         git fetch origin "$UPDATE_BRANCH" 2>&1 | tee -a "$LOG_FILE"
-        require_trusted_release FETCH_HEAD || exit 1
+        require_trusted_release "$REPO_DIR" FETCH_HEAD || exit 1
         if ! git merge-base --is-ancestor HEAD FETCH_HEAD 2>/dev/null; then
             echo "Локальная ветка в $REPO_DIR разошлась с origin/$UPDATE_BRANCH; автоматический fast-forward остановлен." >&2
             exit 1
