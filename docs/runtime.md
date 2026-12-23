@@ -180,8 +180,8 @@ removal backup receives them; they are not public release content.
 
 At the user's explicit request, the standalone player bundle was packaged into a
 ZIP64 distribution archive and placed in the user's Google Drive export folder
-(`Google Drive/My Drive/Export/Corsairs/Corsairs-Iddictive-Remaster-macOS.zip`).
-The archive contains `Corsairs Iddictive Remaster.app`, `Что изменилось.md`
+(`Google Drive/My Drive/Export/Corsairs/Corsairs-Remaster-macOS.zip`).
+The archive contains `Corsairs Remaster.app`, `Что изменилось.md`
 and `Установка.txt`. The packaged app contains the current staged Metal engine
 (`2251944e5c0455659b415dcbbd151e271289ea5f379cf10c47211b2fd5eea479`), bundled
 Python 3.14 framework, SDL2, clean baseline configuration, and zero player saves
@@ -386,7 +386,7 @@ are the current delivery owner. Source/CPU commands, frozen snapshots, raw outpu
 and original preset inputs live in the [repair receipt](../.local-archives/metal-renderer-evidence/interactive-repair-20261017/receipt.json).
 They do not replace player acceptance of the rejected scene.
 
-Current consuming inventory: `/Applications/Corsairs Iddictive Remaster.app`,
+Current consuming inventory: `/Applications/Corsairs Remaster.app`,
 `Contents/MacOS/metal-engine`, real `Contents/Resources/PROGRAM` and `RESOURCE`
 directories, installed public launcher/graphics adapter. SAVE, profile/options,
 userdata and global graphics record remain owned by
@@ -410,7 +410,7 @@ or establish that the sky in the capture is authored rather than procedural.
 
 The player asks for notes for agents they will assign later and prefers the
 captured sky's appearance to the procedural result. The
-[Russian repair handoff](destruction-atmosphere-handoff.md) binds the existing
+Russian repair handoff binds the existing
 destruction findings, contact-performance gap and atmosphere audit to three
 future work packages and one integration owner. No agents are dispatched, no
 computer/game control occurs, and no production code, installed engine or player
@@ -549,7 +549,7 @@ Root causes and deltas:
 3. Fire and fragment performance: In `ship_fire_render.hpp`, volume raymarching performed 32 steps with 9 3D noise calls (72 hashes) per pixel without resolution scaling, saturating GPU compute. In `ship_phonk_laser.cpp`, up to 256 fragments concurrently engaged in up to 128 CCD substeps with 8 contact iterations. Delta: reduced volumetric sample work target to 2.0e6 and adapted raymarch steps (14–20), activating 0.5x resolution downscaling and bilateral depth composition under heavy fire load. Limited active fragments to 48 and clamped substeps to 4 with 4 contact iterations, preventing main-thread CCD stalling.
 
 Canonical build and staging (`experiments/native-metal/run.sh --stage-only`) exited 0.
-Installed engine hash: `2b7d5127df76422828f41b805b02b8d9f84bdda726671754bee3b9552e348b82`, UUID `141C36E3-FFF8-3E5C-943B-C8A793DADAC0` at `/Applications/Corsairs Iddictive Remaster.app`.
+Installed engine hash: `2b7d5127df76422828f41b805b02b8d9f84bdda726671754bee3b9552e348b82`, UUID `141C36E3-FFF8-3E5C-943B-C8A793DADAC0` at `/Applications/Corsairs Remaster.app`.
 Disposition: delivery accepted; player gameplay replay unresolved.
 
 ### October17,02:36 — player profile reopens fragment collision FPS; disk sound unresolved
@@ -1064,7 +1064,7 @@ symlinks and xattrs, and both cleanup cases pass. The corrected canonical produc
 then exits0:95461 members,44780 files,1990 directories,8 symlinks and46778 xattrs
 pass; deep/strict signatures and isolated relocated `--stage-only` pass, and
 scratch cleanup succeeds. Retained public ZIP:
-`dist/releases/23ac5eb-final/Corsairs-Iddictive-Remaster-macOS.zip`,10873247949 bytes,
+`dist/releases/23ac5eb-final/Corsairs-Remaster-macOS.zip`,10873247949 bytes,
 SHA-256 `149fd245cf4316f9f4e6aaa7964c11dcde55a394c6ca3ff1e09c5a1a5e918267`,
 MD5 `ba0ce162e91a588afc5ec666dbcab95f`. No engine/gameplay or installed-app bytes
 changed. Drive publication remains with the existing delivery owner; its512MiB
@@ -6005,7 +6005,7 @@ WDM_TRAFFIC_SHA256 4f1555eb…, composed output daa5abcd…),
 PROGRAM/scripts/Crew.c and PROGRAM/quests/reaction_functions.c. A later apply
 delivered the revised Crew.c that writes off an escaped creditor's debt. The
 following check reports zero pending files and compiler readiness, and the
-installed markers were re-read from /Applications/Corsairs Iddictive Remaster.app.
+installed markers were re-read from /Applications/Corsairs Remaster.app.
 
 Delta: an escaped officer's debt is written off — the entry closes with status
 "escaped" and a ClosedDate, leaves the journal, projections and payment paths,
@@ -6320,7 +6320,7 @@ inventories below are historical.
 
 Canonical `experiments/native-metal/run.sh --stage-only` returns0 after the
 focused audio source checkpoint `31bb837`. Supported app remains
-`/Applications/Corsairs Iddictive Remaster.app`. Signed engine:
+`/Applications/Corsairs Remaster.app`. Signed engine:
 `64f461f7c3b74f1fca4ad49bfca9f24bbd017444312fe85a5b9566ad48d39a76`.
 Receipt SHA-256:
 `740f0676676d2b8a8572631959122330cc33d412839c9e64bb5be0e69737812a`.
@@ -6350,7 +6350,7 @@ existing owner. No push. Previous inventories below are historical.
 
 Canonical `experiments/native-metal/run.sh --stage-only` returns0 after the frozen
 daylight and fort source checkpoints `ce5faf2` and `3646cf0`. Supported app remains
-`/Applications/Corsairs Iddictive Remaster.app`. Signed engine:
+`/Applications/Corsairs Remaster.app`. Signed engine:
 `10400733be42be03508aa27280dcbd1e2d6be77d11ef638a56c563fe6956da51`.
 Receipt SHA-256:
 `23c4496eff4d21ae05c3b27d35954b1dd08451ec9e03a3b6f17a8c0fd4651fad`.
@@ -6376,7 +6376,7 @@ No push is performed. The prior accepted projection inventory below is historica
 ### Historical installed inventory — accepted impact charts, superseded by10400733
 
 The frozen batch passed `experiments/native-metal/run.sh --stage-only` with exit0.
-Supported app: `/Applications/Corsairs Iddictive Remaster.app`. Signed engine:
+Supported app: `/Applications/Corsairs Remaster.app`. Signed engine:
 `b5e871dd3a2c24168d9267bcda7b44309dd39c7a4e26946e9f167c1627c5113a`.
 Receipt SHA-256:
 `6c4a9e52ccfa3e68cc59b1a77a91b7f64e5b4050ec4b9c75e693d45d7ae2bedf`.
@@ -6421,7 +6421,7 @@ The preceding revision11 inventory is historical and player-rejected.
 ### Historical installed inventory — revision11 rejected, superseded by b5e871dd
 
 Canonical `experiments/native-metal/run.sh --stage-only` returns0 after revision11.
-Supported app: `/Applications/Corsairs Iddictive Remaster.app`. Signed engine:
+Supported app: `/Applications/Corsairs Remaster.app`. Signed engine:
 `5b14e3196d4674c7cc296de97debc83fc26fbf7a8a8eb88b41f4cf40989221a7`.
 Receipt SHA-256:
 `0ebc514c8b38488591258f7a36a94c33e6e3301a836f8108c46d8e6bae0fdce4`.
@@ -6455,7 +6455,7 @@ this checkpoint; only documentation metadata changed after staging.
 
 Canonical `experiments/native-metal/run.sh --stage-only` returns0 after revision10:
 one projected covariance patch, a bounded contact pass and no water ownership
-capture. Supported app remains `/Applications/Corsairs Iddictive Remaster.app`.
+capture. Supported app remains `/Applications/Corsairs Remaster.app`.
 Signed engine:
 `0fc23284301f1b3465887169686ab1b14dd1d6b605a07659a3ca92d73282fe6d`.
 Receipt SHA-256:
@@ -6490,7 +6490,7 @@ These source-only checks do not prove a100% live F11 trigger.
 
 Canonical `experiments/native-metal/run.sh --stage-only` returns0 after the
 unit-boundary gradient correction to the contact stroke.
-Supported app remains `/Applications/Corsairs Iddictive Remaster.app`.
+Supported app remains `/Applications/Corsairs Remaster.app`.
 Signed engine:
 `2a79c6b1822a5eca4d642d464939e74fc2943415354606684dac6472fe3aa6a5`.
 Receipt SHA-256:
@@ -6530,7 +6530,7 @@ The canonical `experiments/native-metal/run.sh --stage-only` succeeds after the
 lower airburst fuze, fragment collision, count-scaled cadence, percentage crew
 loss and final ammunition precision/icon corrections, then the manual rake
 reach-order, solid-without-water capture and all-gun smooth depth-density repairs. Played app remains
-`/Applications/Corsairs Iddictive Remaster.app`. Installed signed engine:
+`/Applications/Corsairs Remaster.app`. Installed signed engine:
 `70d78026692e3eeb351e65fff178df43fa31994583cc043a2372e930ba3d8678`.
 Receipt SHA-256:
 `08f6c75b2cd1180d9097ebbdc03ef79d61395be66e65e5aa90557ab4b8360cb4`.
@@ -6616,7 +6616,7 @@ state owners retain their prior contracts.
 ### Historical installed inventory — fort airburst, naval firing modes and Bermuda trade, superseded by4a632fcd
 
 Sourcee2ecbbf passes canonical build.sh and run.sh --stage-only after the endpoint
-jitter correction. App: /Applications/Corsairs Iddictive Remaster.app.
+jitter correction. App: /Applications/Corsairs Remaster.app.
 Installed signed engine:
 b8d033b74c3323bc8e40271f2a5affefae45f085f33516ce663f100b8704ffab.
 Compiled unsigned engine:
@@ -6651,7 +6651,7 @@ installed. Global map hourly jitter still lacks its advancing-map profile.
 ### Historical installed inventory — corrected ammunition/icon and adaptive fencing, superseded byb8d033b7
 
 Canonical run.sh --stage-only succeeds after source4d42729 and fencingc4143b9.
-Played app: /Applications/Corsairs Iddictive Remaster.app.
+Played app: /Applications/Corsairs Remaster.app.
 Installed signed engine:
 fcce6e7b27c9df45e17982ccf487e93aa1af07af1e0f60888142497095ac3132.
 Compiled unsigned engine:
@@ -6719,7 +6719,7 @@ checkpoint, canonical stage-only and post-stage SAVE/config/source comparison.
 
 ### Historical airburst inventory — October 7, superseded byfcce6e7b
 
-Played app: /Applications/Corsairs Iddictive Remaster.app, signed engine
+Played app: /Applications/Corsairs Remaster.app, signed engine
 40c8c30003414fca988119a5720867e68cf68df6021c8942ac8b6cb6cd135d4b,
 content receipt9678b1336556d4566dd5fb7bd7806a3ad3758b0e444176bf7321a88f02b56844.
 Airburst source164fa93 passed canonical stage-only; deep/strict signature and
@@ -7060,7 +7060,7 @@ RakingFire, but its placeholder icon, surface gaps, unrotated baseline envelope,
 sinking-sail aim, surrendered colors and sail-HP jumps are reported. The next
 cannon repair is a source candidate; it is not yet installed.
 
-The sole played application is `/Applications/Corsairs Iddictive Remaster.app`.
+The sole played application is `/Applications/Corsairs Remaster.app`.
 Current signed engine is
 `8c5fb0bff1c12a65c9716998f560be9516e08216f6d3324ef948a5ea052096ed`,
 observed after the parallel cannon-verification writer's canonical
@@ -7844,7 +7844,7 @@ preserving file ID and sharing. The player then took ownership of the upload
 session no longer exposes that tab, so neither cancellation nor completion is
 confirmed. Provider completion remains unverified. The installed player app was
 not launched. The verified ZIP is retained for the player's upload at
-`/var/folders/sf/3cjm3vl53wg7fvf4wnnk4f6w0000gn/T/corsairs-fleet-integration.4m7wj1xt/zip64/Corsairs-Iddictive-Remaster-macOS.zip`.
+`/var/folders/sf/3cjm3vl53wg7fvf4wnnk4f6w0000gn/T/corsairs-fleet-integration.4m7wj1xt/zip64/Corsairs-Remaster-macOS.zip`.
 Disposition: source/VM, installed state and native ZIP verified; cloud upload
 handed to the player, provider completion unverified.
 
@@ -7953,7 +7953,7 @@ shift hue. Fixed palettes remain solely as the no-fog fallback. New probe
 fixtures (dusk 20h fog: horizon exact, zenith darker blue-dominant, upper sky
 follows fog) PASS alongside the existing midnight/noon and horizon-exact
 checks. `run.sh --stage-only` exit 0; installed engine b317f323 (pre-codesign
-9dabbf94) to /Applications/Corsairs Iddictive Remaster.app. Unrelated dirty
+9dabbf94) to /Applications/Corsairs Remaster.app. Unrelated dirty
 deck-walk candidates were stashed during staging and restored after.
 Disposition: staged; player sea replay at 19-23h pending.
 
@@ -8214,7 +8214,7 @@ native-metal owner because codex-delete-temp accepts only direct system-temp
 children and rejected their repository-cache locations; no deletion bypass used.
 
 Requested target is the existing standalone arm64 Metal app at
-`/Applications/Corsairs Iddictive Remaster.app`, GPK 1.3.2 AT + ReConstruction 1.4.1.
+`/Applications/Corsairs Remaster.app`, GPK 1.3.2 AT + ReConstruction 1.4.1.
 Baseline installed engine SHA-256 was `6961f227bc2ad3688a034cc080e57c15af7e70dfc4e9c67242888b2e108d1d60`,
 one player process during diagnosis and zero before build/install. Screenshots
 and live logs reopened prior safe-Apply acceptance: actual installed patch still
@@ -8272,7 +8272,7 @@ do not count the shadow-disabled FPS report as proof of the full shadowed scene.
 
 ### Installed standalone app — September 30, startup accepted
 
-The installed owner is `/Applications/Corsairs Iddictive Remaster.app`, an independent arm64 application with a native entry point, bundled dependencies and a complete verified ad-hoc signature. The prior unsigned bundle caused TCC to synthesize resource signatures during CoreAudio startup while WindowServer also waited on TCC. The corrected package passed a signed CoreAudio init/uninit probe; the player subsequently reached the main menu and playable sea, deck, trade-journal and prison scenes. This accepts the observed startup, not every gameplay path or OS failure. See `docs/metal-remaster-delivery.md` for the concrete packaging fix.
+The installed owner is `/Applications/Corsairs Remaster.app`, an independent arm64 application with a native entry point, bundled dependencies and a complete verified ad-hoc signature. The prior unsigned bundle caused TCC to synthesize resource signatures during CoreAudio startup while WindowServer also waited on TCC. The corrected package passed a signed CoreAudio init/uninit probe; the player subsequently reached the main menu and playable sea, deck, trade-journal and prison scenes. This accepts the observed startup, not every gameplay path or OS failure. See `docs/metal-remaster-delivery.md` for the concrete packaging fix.
 
 Player state remains in Application Support. The 2560×1655 display snapshot in this earlier startup attempt is historical; current values are in the fleet-fix subsection above. Applying a resolution takes effect normally after restarting the game, as confirmed by the player. No graphics-engine change was made for that report.
 
@@ -11744,10 +11744,10 @@ Sea-crime deferral (October 1, staged batch): killing both legacy instant paths.
 Stage receipt (October 1): run.sh --stage-only exit 0 with closed game. Engine rebuilt (arm64), renderer consumer PASS, town shadows/Belize/Menu PASS. Gameplay applied: 4 files (ship.c, tradebook.c, AIShip.c, ship.ini). CorsairsMetal.app staged. SAVE/config/renderer resources unchanged. Batch contains aim trajectory overlay v1, night floor 0.20, trade auto-pin follow, ship chest button, deferred sea-crime. Aim polish (Singer), witness channels (Cicero) run as next batch; night/fog diagnosis (Noether) delivered. Disposition: staged, player replay pending.
 
 
-Delivery gap (October 1): user plays /Applications/Corsairs Iddictive Remaster.app (engine f9040719), but engine-side patches stage only into .cache/CorsairsMetal.app (engine ec5f4298). Gameplay scripts mirror via sync apply; the engine binary does not. Aim overlay v1 source-verified in staged build (trajectory markers in ai_ship_camera/cannon_controller). Install candidate prepared at .cache/install-candidate/metal-engine (repo rpath stripped, Frameworks rpath added, no /Users/ or repo byte leaks, sha 775751c5). Disposition: blocked on closed game for in-place engine swap + codesign.
+Delivery gap (October 1): user plays /Applications/Corsairs Remaster.app (engine f9040719), but engine-side patches stage only into .cache/CorsairsMetal.app (engine ec5f4298). Gameplay scripts mirror via sync apply; the engine binary does not. Aim overlay v1 source-verified in staged build (trajectory markers in ai_ship_camera/cannon_controller). Install candidate prepared at .cache/install-candidate/metal-engine (repo rpath stripped, Frameworks rpath added, no /Users/ or repo byte leaks, sha 775751c5). Disposition: blocked on closed game for in-place engine swap + codesign.
 
 
-Install-flow fix (October 1): staging now ends with install-engine.sh, which copies the staged engine into /Applications/Corsairs Iddictive Remaster.app (rpath rewired to bundle Frameworks, machine-path assertion, ad-hoc codesign, per-hash backup, skip-when-identical). run.sh already refuses while the game runs, so the swap is always closed-game. Wired into run.sh before the stage-only exit so both stage and launch modes refresh the played app; missing bundle exits 0 for portable/export flows. Disposition: implemented, first live install pending closed game.
+Install-flow fix (October 1): staging now ends with install-engine.sh, which copies the staged engine into /Applications/Corsairs Remaster.app (rpath rewired to bundle Frameworks, machine-path assertion, ad-hoc codesign, per-hash backup, skip-when-identical). run.sh already refuses while the game runs, so the swap is always closed-game. Wired into run.sh before the stage-only exit so both stage and launch modes refresh the played app; missing bundle exits 0 for portable/export flows. Disposition: implemented, first live install pending closed game.
 
 
 First live install (October 1): run.sh --stage-only exit 0, install-engine.sh copied v1 engine (aim overlay, night floor) into /Applications (new ef934466 vs old f9040719, byte-verified different; per-hash backups kept). Gameplay already mirrored. Sync apply and install each deep-codesign the 21GB bundle, so stages take minutes. Polish did not compile (iFadeRope undeclared x6, brace imbalance x2) and was stashed for v1; Cicero WIP snapshotted for a clean stage, both restored byte-identical and resumed. Commit of install-flow files deferred: git index locked by sibling op. Disposition: v1 installed, player replay pending; polish+install round next.
@@ -11776,7 +11776,7 @@ Provisions/rum ship-menu fix (October 2, applied, install pending): Corsairs-pro
 Provisions/rum install receipt (October 2): user closed the game; run.sh --stage-only exit 0, gameplay applied 2 files (ship.c bf94ec32, ship.ini b4e7ec7d) into /Applications and .cache/runtime with matching hashes, engine unchanged (install skipped), bundle signature valid. The applied content is byte-identical to PR #14 (Fix duplicated provisions and rum entries in ship menu, branch fix/ship-menu-supply-duplicates, blob 46d4a34, still open); no duplicate local commit was created because the PR carries the same blob when merged. Heartbeat corsairs-2 paused. Disposition: installed; the ship-menu replay (Судно/Эскадра rows for food and rum) owns acceptance.
 
 Player-log bound and stage-cost audit (October 2, source + probes): the played app appended engine stderr to `~/Library/Application Support/Iddictive Corsairs/logs/launch.log` without any bound (`public_launcher.py` opened O_APPEND, no rotation): 16.1 MB / 62k lines after roughly 12 h of play, +7 KB per 20 s of active play (about 1.3 MB/h). Dominant emitters: `[StormMetal] sea shadow resolve` 13.2k lines, `[StormMetal] diag` 9.6k, `[StormMetal] cam` 5k, `[StormMetal] shadow frame` 2.1k; `diag`/`sea shadow resolve` are per-128-frame dumps that ignore STORM_METAL_PROFILE=0 and carry zeroed profile counters in player mode. Engine spdlog files stay small (system.log 173 KB, compile.log 13 KB, error.log 2.9 KB, mimalloc 1 B). Fix: `rotate_launch_log` moves a non-empty previous session to `launch.log.1` before the redirect (empty leftovers keep `.1` intact), and `install-engine.sh` now syncs the reviewed launcher resource into the played app under the same allowlist discipline as the techniques (known revision 89aa9a96). Probes: rotation PASS (rotate / empty-leftover / no-op), launcher-sync decisions PASS (sync / skip / refuse on unknown edit), bash syntax and embedded python compile OK. Stage cost measured on this machine: no-op build.sh 4.4 s (0 source files recompiled), one-TU touch rebuild 9.1 s (5 ninja steps incl. link), codesign --verify --deep --strict on the 21 GB bundle 6.0 s; runtime trees stage via `cp -c` clonefile; a real engine install writes about 6 MB plus the renewed bundle signature. Disposition: source applied and probe-verified; install into the played app pending a closed game (install-engine.sh refuses while the engine process runs).
-Willemstad missing textures (October 2, accepted): player screenshot at 16:45 showed the Curacao/its Willemstad sand flat and near-white and the central fort almost black and textureless; earlier notes had blamed baked shadows. Real cause: twelve shipped `RESOURCE/Textures` files are DDS containers carrying `.tga` names, and the native raw loader's `stb_image` TGA-only path rejected them ("unknown image type") where Windows `D3DXCreateTextureFromFileA` sniffed the container, so those materials drew untextured. The set is `SentMartin_terra1/2/4.tga` (8192x8192, 14 levels, 44,739,384 B), `SentMartin_terra3.tga` and `Shipyard_Marigo_KNS.tga` (4096x4096, 13 levels, 11,184,952 B) and seven `lighting/{storm,evening,day1..day4,morning}/locations/Outside/Jungles/Jungle10/shadow.tga` (4096x4096); Villemstad terrain `Mesh`/`Mesh70` (`lambert94/84/87/105SG`) and the shipyard/pier materials `lambert36/56SG` sample them. Delta: `experiments/native-storm/raw_texture.hpp` owns `storm::raw_texture::ParseDds` (magic, `dwSize==124`, required flags, DXT1/3/5 fourCC, mip count clamped to the full chain, block-math level sizes from offset 128, bounds-checked against the file size) and `raw_texture.cpp` sniffs the first four bytes before the stb TGA fallback and copies each level through `LockRect`/`UnlockRect` in the authored BC format, matching the compiled `.tx` path. Evidence: a header-only probe accepted all twelve files with exact end-of-file consumption and rejected truncated-DDS, real-TGA and empty negatives; Pillow decoded the same twelve as 8192/4096 DDS independently; `build.sh` exit 0 with the one touched renderer TU recompiled; `run.sh --stage-only` exit 0 with a closed game and engine `923d0b4821f50c7aa8bb2ea0e2a5aafa9f56919d99d5582a9d3ea1f9b4670635` installed into /Applications/Corsairs Iddictive Remaster.app from build artifact `fe88337fe53dc98634a3c762ce294831c96cf89d7593893b9cd8838e42d6bb5d` (deep/strict signature valid, previous `bc879e9d` backed up); player replay on the installed app confirmed the Willemstad ground, fort and shipyard surfaces. `run.sh` without `--stage-only` launches the `.cache/CorsairsMetal.app` cache bundle, not the played app, so the replay that owns acceptance ran from `/Applications`. Rejected: the baked-shadow-gate hypothesis. Durable fact and cost note: docs/texture-alpha-and-materials.md. Disposition: accepted.
+Willemstad missing textures (October 2, accepted): player screenshot at 16:45 showed the Curacao/its Willemstad sand flat and near-white and the central fort almost black and textureless; earlier notes had blamed baked shadows. Real cause: twelve shipped `RESOURCE/Textures` files are DDS containers carrying `.tga` names, and the native raw loader's `stb_image` TGA-only path rejected them ("unknown image type") where Windows `D3DXCreateTextureFromFileA` sniffed the container, so those materials drew untextured. The set is `SentMartin_terra1/2/4.tga` (8192x8192, 14 levels, 44,739,384 B), `SentMartin_terra3.tga` and `Shipyard_Marigo_KNS.tga` (4096x4096, 13 levels, 11,184,952 B) and seven `lighting/{storm,evening,day1..day4,morning}/locations/Outside/Jungles/Jungle10/shadow.tga` (4096x4096); Villemstad terrain `Mesh`/`Mesh70` (`lambert94/84/87/105SG`) and the shipyard/pier materials `lambert36/56SG` sample them. Delta: `experiments/native-storm/raw_texture.hpp` owns `storm::raw_texture::ParseDds` (magic, `dwSize==124`, required flags, DXT1/3/5 fourCC, mip count clamped to the full chain, block-math level sizes from offset 128, bounds-checked against the file size) and `raw_texture.cpp` sniffs the first four bytes before the stb TGA fallback and copies each level through `LockRect`/`UnlockRect` in the authored BC format, matching the compiled `.tx` path. Evidence: a header-only probe accepted all twelve files with exact end-of-file consumption and rejected truncated-DDS, real-TGA and empty negatives; Pillow decoded the same twelve as 8192/4096 DDS independently; `build.sh` exit 0 with the one touched renderer TU recompiled; `run.sh --stage-only` exit 0 with a closed game and engine `923d0b4821f50c7aa8bb2ea0e2a5aafa9f56919d99d5582a9d3ea1f9b4670635` installed into /Applications/Corsairs Remaster.app from build artifact `fe88337fe53dc98634a3c762ce294831c96cf89d7593893b9cd8838e42d6bb5d` (deep/strict signature valid, previous `bc879e9d` backed up); player replay on the installed app confirmed the Willemstad ground, fort and shipyard surfaces. `run.sh` without `--stage-only` launches the `.cache/CorsairsMetal.app` cache bundle, not the played app, so the replay that owns acceptance ran from `/Applications`. Rejected: the baked-shadow-gate hypothesis. Durable fact and cost note: docs/texture-alpha-and-materials.md. Disposition: accepted.
 
 
 Boarding chest-only collection (October 5, source/native VM verified): the player
@@ -12296,7 +12296,7 @@ Delta:
    `gpu-skinning-offscreen-probe` all PASS.
 
 Canonical build produced `engine-1`; installed `2daf1adf24286b72` into
-`/Applications/Corsairs Iddictive Remaster.app`, codesign deep/strict verified,
+`/Applications/Corsairs Remaster.app`, codesign deep/strict verified,
 rollback `07f0d860` retained in `.cache/installed-engine-backup`.
 Disposition: `unresolved` — same armada battle replay (FPS lift vs 10, shadow appearance).
 
@@ -12312,7 +12312,7 @@ Delta:
 1. `resources.hpp`: added `dynamicRingRevision` and `dynamicRingFrame` to `VertexBuffer` and `IndexBuffer`.
 2. `backend.mm`: in `transientResident`, gate `memcpy` to `dynamicRingRevision != cacheRevision || dynamicRingFrame != flightRing.current`.
    The buffer is now copied at most once per frame across all sail draw calls.
-3. Built clean `engine-1`, installed `6e0fde48b99f5945` into `/Applications/Corsairs Iddictive Remaster.app`,
+3. Built clean `engine-1`, installed `6e0fde48b99f5945` into `/Applications/Corsairs Remaster.app`,
    codesign verified, rollback `2daf1adf` retained in `.cache/installed-engine-backup`.
 Disposition: `unresolved` — same armada battle replay (FPS lift vs 10, sail rendering).
 
@@ -12333,7 +12333,7 @@ Delta:
    16ms surrender cache (`UpdateSurrenderCache`). When no ships have surrendered (`!bAnySurrendered`),
    returns cached `*GetRelation(x, y)` instantly with zero string searches. When surrendered, compares cached
    DWORD IDs instead of traversing attributes.
-3. Built clean `engine-1`, installed `614b88dcead66bd2` into `/Applications/Corsairs Iddictive Remaster.app`,
+3. Built clean `engine-1`, installed `614b88dcead66bd2` into `/Applications/Corsairs Remaster.app`,
    codesign verified, rollback `6e0fde48` retained in `.cache/installed-engine-backup`.
 Disposition: `unresolved` — armada battle replay (FPS lift vs 10, sails clean, cannon firing).
 
@@ -12405,7 +12405,7 @@ Delta (`experiments/native-metal/worldmap-traffic.patch`, section list extended 
 Result: the ordered stack round-trips and `run.sh --stage-only` re-applied it (3 source files
 changed), then built and installed engine
 `d8d2980cfd7f0810ced5ccf2a4015ecfc10bdd3d46506e1e7cfbda25f5e14337` into
-`/Applications/Corsairs Iddictive Remaster.app` with the bundle signature verified and the
+`/Applications/Corsairs Remaster.app` with the bundle signature verified and the
 previous engine retained in `.cache/installed-engine-backup`.
 
 Blockers recorded, not repaired as part of this delta:

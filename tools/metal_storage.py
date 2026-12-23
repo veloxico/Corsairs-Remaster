@@ -182,7 +182,7 @@ def compact_evidence(excludes: list[Path]) -> dict:
 
 
 def reclaim_runtime(state_output: Path, *, app: Path = Path(
-        "/Applications/Corsairs Iddictive Remaster.app")) -> dict:
+        "/Applications/Corsairs Remaster.app")) -> dict:
     """Drop a reproduced staging copy only after proving its installed source."""
     from export_metal_app import check_active_game
     from prepare_metal_inputs import verify

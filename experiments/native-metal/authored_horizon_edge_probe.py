@@ -8,7 +8,7 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 SKIES = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(
-    "/Applications/Corsairs Iddictive Remaster.app/Contents/Resources/RESOURCE/Textures/weather/skies")
+    "/Applications/Corsairs Remaster.app/Contents/Resources/RESOURCE/Textures/weather/skies")
 COORD = (HERE / "authored_sky.hpp").read_text()
 SHADER = (HERE / "volumetric_sky_msl.hpp").read_text()
 CPU = (HERE / "engine/src/libs/weather/src/sky.cpp").read_text()

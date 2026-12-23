@@ -119,7 +119,7 @@ def restore(app):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--app', type=Path, default=Path(os.environ.get(
-        'CORSAIRS_INSTALLED_APP', '/Applications/Corsairs Iddictive Remaster.app')))
+        'CORSAIRS_INSTALLED_APP', '/Applications/Corsairs Remaster.app')))
     parser.add_argument('--capture-baselines', action='store_true')
     args = parser.parse_args()
     idle()

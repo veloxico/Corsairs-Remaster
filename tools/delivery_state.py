@@ -101,6 +101,7 @@ NATIVE_RESOURCES = tuple("RESOURCE/techniques/" + name for name in TECHNIQUES) +
     "metal_graphics_settings.py",
     "update-corsairs.sh",
     "build-info.json",
+    "RESOURCE/Textures/INTERFACES/game_menu_logo.tga.tx",
     "RESOURCE/Textures/battle_interface/mast_repair.tga.tx",
     "RESOURCE/Textures/battle_interface/fire_mode.tga.tx",
     "RESOURCE/Textures/INTERFACES/PERKS/raking_fire.tga.tx",

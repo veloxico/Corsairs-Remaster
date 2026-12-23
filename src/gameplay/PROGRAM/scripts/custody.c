@@ -1,4 +1,4 @@
-// Codex: voluntary surrender and save-safe custody.
+// Voluntary surrender and save-safe custody.
 bool Custody_IsActive()
 {
 	return CheckAttribute(pchar, "Custody.Active") && sti(pchar.Custody.Active);

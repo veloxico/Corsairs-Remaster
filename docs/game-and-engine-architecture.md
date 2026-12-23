@@ -222,7 +222,7 @@ Defined in `PROGRAM/characters/characters.h` and `rpg.c`:
 ## 5. Native Metal Engine Build & Staging Pipeline
 
 The native macOS port lives in `experiments/native-metal`:
-* **Canonical Executable Target**: `/Applications/Corsairs Iddictive Remaster.app`.
+* **Canonical Executable Target**: `/Applications/Corsairs Remaster.app`.
 * **Renderer**: `experiments/native-metal/src/` with Metal backend (`backend.mm`, `resources.hpp`, `land_shadow.hpp`).
 * **Source Patch Stack**: `experiments/native-metal/build.sh` calls `apply_source_patches.py` to apply ordered patches.
 * **Canonical Build & Staging Commands**:
@@ -236,7 +236,7 @@ The native macOS port lives in `experiments/native-metal`:
 ## 6. The 10 Iron Rules for Agents
 
 1. **Ammunition is Cargo**: Cannonballs, bombs, grapes, knippels, and powder belong exclusively to `Ship.Cargo.Goods`. Never put them in `Character.items` or loot boxes.
-2. **Never Edit Engine Without Staging**: Editing `.cpp` or `.mm` does nothing in the game until `build.sh` compiles it and `run.sh --stage-only` stages it into `/Applications/Corsairs Iddictive Remaster.app`.
+2. **Never Edit Engine Without Staging**: Editing `.cpp` or `.mm` does nothing in the game until `build.sh` compiles it and `run.sh --stage-only` stages it into `/Applications/Corsairs Remaster.app`.
 3. **Respect Save Boundaries**: Native Metal keeps its own isolated saves. Do not touch or cross-pollinate with archived Wine/CrossOver saves.
 4. **BaseShips vs RealShips**: Do not edit `ShipsTypes` for live ship changes. Edit `RealShips` or `Character.Ship`.
 5. **Never Store State in `Tmp`**: `TmpSkill` and `TmpPerks` are overwritten on every location transition.
@@ -244,5 +244,5 @@ The native macOS port lives in `experiments/native-metal`:
 7. **Keep `agent_context.py --check` Green**: Every newly created file must be tracked in Git or added to `.gitignore`.
 8. **Honor Layer Priorities**: When creating new entities, register them in both `EXECUTE` and `REALIZE` with valid priorities.
 9. **Never Block on Sleep > 60s**: Keep agent operations responsive and avoid long polling loops.
-10. **Verify on the Real App Surface**: Compilation and log messages are supporting evidence; only in-game execution on `/Applications/Corsairs Iddictive Remaster.app` confirms acceptance.
+10. **Verify on the Real App Surface**: Compilation and log messages are supporting evidence; only in-game execution on `/Applications/Corsairs Remaster.app` confirms acceptance.
 

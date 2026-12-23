@@ -10,7 +10,7 @@ No further port implementation or journey QA is active.
 The sections below describe that frozen design, not the active runtime contract.
 Geometry placement and protected fort assets remain owned by
 `puerto-rico-city.md`; live deck movement by `live-deck-walk.md`; HP, crime and
-naval damage keep their existing owners. `../TASKS.md` owns the current handoff.
+naval damage keep their existing owners.
 
 ## Player contract
 

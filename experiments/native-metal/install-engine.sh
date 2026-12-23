@@ -44,7 +44,7 @@ staged="$root/.cache/build/bin/engine-1"
 if [[ "$verified" == 1 ]]; then
     staged=$verified_path
 fi
-dest_app="/Applications/Corsairs Iddictive Remaster.app"
+dest_app="/Applications/Corsairs Remaster.app"
 dest="$dest_app/Contents/MacOS/metal-engine"
 python3 "$root/../../tools/delivery_state.py" --wait-for-idle "$wait_seconds"
 if [[ ! -f "$staged" || ( "$verified" == 1 && -L "$staged" ) ]]; then
@@ -244,6 +244,8 @@ launch_helpers = {
         "3474827dcd0a911e4efbee8ce3b9db4f4ab8f51b8bb4e503d49aa25fdb16f4ea",
     }, False),
     "update-corsairs.sh": (root / "update-corsairs.sh", set(), True),
+    "RESOURCE/Textures/INTERFACES/game_menu_logo.tga.tx": (
+        root / "branding/prepared/game_menu_logo.tga.tx", set(), True),
 }
 for relative, (source, known, allow_create) in launch_helpers.items():
     target = app / "Contents/Resources" / relative

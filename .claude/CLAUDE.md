@@ -1,4 +1,28 @@
-# Agent instructions for Corsairs
+# Corsairs Remaster: project guide
+
+Native macOS (Apple Silicon, Metal) version of "Corsairs: City of Abandoned Ships".
+What the game is and where things live: [game.md](game.md). Full workflow: [docs/DEVELOPMENT.md](../docs/DEVELOPMENT.md).
+This is a fork of Corsairs Remaster by iddictive; licence and NOTICE files must stay in place.
+
+## What never goes into this repository
+
+It is public. Never commit or write into docs, commit messages or this folder:
+- saves, player profiles, logs, crash reports, screenshots of the desktop;
+- names, emails, machine paths (`/Users/...`), tokens, passwords, signing identities;
+- original game archives, or upscaled textures and models made from them (only the generators in `tools/hd_*` are kept);
+- `experiments/native-metal/.cache/` and `experiments/native-metal/inputs/` payloads.
+
+Personal notes and settings go to `.claude/settings.local.json` or `CLAUDE.local.md`; both are ignored by Git.
+Commits use a GitHub no-reply address. Push only when the owner asks.
+
+## Update channel
+
+The in-game update button follows one branch of this repository. It is named in two places that must match:
+`kDefaultCheckUrl` in `experiments/native-metal/engine/src/libs/core/src/game_updater.cpp` and `UPDATE_BRANCH` in
+`experiments/native-metal/update-corsairs.sh`. Whatever is pushed to that branch is what players receive.
+
+The bundle identifier and the player folder `~/Library/Application Support/Iddictive Corsairs` keep their old names on
+purpose: renaming them would detach existing saves and settings.
 
 ## Gameplay source ownership
 
@@ -6,7 +30,7 @@
 
 Never edit files directly in:
 - `experiments/native-metal/.cache/runtime/` — generated runtime copy (CRLF/CP1251), gitignored
-- `/Applications/Corsairs Iddictive Remaster.app/Contents/Resources/` — installed app copy
+- `/Applications/Corsairs Remaster.app/Contents/Resources/` — installed app copy
 - `experiments/native-metal/inputs/gameplay/` — frozen historical snapshot
 
 After editing `src/gameplay/`, deliver changes with:
@@ -34,7 +58,7 @@ experiments/native-metal/run.sh --stage-only         # engine + full staging + i
 python3 tools/sync_metal_gameplay.py apply           # script-only delivery
 python3 tools/sync_metal_gameplay.py apply --path PROGRAM/store/initGoods.c  # single file
 ```
-Never run `run.sh --stage-only` or overwrite `/Applications/Corsairs Iddictive Remaster.app` while the game is running. Use the same read-only preflight as the installer: `python3 tools/delivery_state.py --wait-for-idle 0`. A busy result means wait for the player to exit, never send signals to the game.
+Never run `run.sh --stage-only` or overwrite `/Applications/Corsairs Remaster.app` while the game is running. Use the same read-only preflight as the installer: `python3 tools/delivery_state.py --wait-for-idle 0`. A busy result means wait for the player to exit, never send signals to the game.
 
 ## Apogee submodule & ordnance verification
 
@@ -45,6 +69,8 @@ Before compiling or installing `engine-1` after missile/ordnance edits:
 1. Run `third_party/apogee/tests/test_missiles.cpp` (all 5 strike types × range matrix + negative cases).
 2. Run `experiments/native-metal/phonk_ordnance_state_probe.cpp` (missile state & hull cleavage policy invariants).
 3. For air-intercept solver edits, verify numerical convergence across `640–3800 m/s`.
+
+Both submodules live in the original author's repositories. To change one, fork it first, point `.gitmodules` at the fork and push there.
 
 ## Shockwave submodule
 
@@ -63,7 +89,5 @@ After any explosion wave or shader edit in `third_party/shockwave`:
 
 ## Scoped invariants
 
-- **Native Metal engine, shaders, ordnance, and hull cleavage:** see [experiments/native-metal/AGENTS.md](experiments/native-metal/AGENTS.md).
+- **Native Metal engine, shaders, ordnance, and hull cleavage:** see [rules/native-metal.md](rules/native-metal.md).
 - **StormScript (`src/gameplay/**/*.c`):** no ternary operator (`? :`); use explicit `if/else`.
-- **`tools/` CLI scripts:** human-facing packaging/build scripts follow `cli-output-ux-personal`.
-

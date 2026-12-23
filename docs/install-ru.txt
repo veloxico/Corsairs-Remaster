@@ -1,8 +1,8 @@
-Корсары — Iddictive Remaster
+Корсары — Corsairs Remaster
 Сборка для Apple Silicon (M1–M4) и macOS 15 или новее.
 
-1. Откройте скачанный образ Corsairs-Iddictive-Remaster-macOS.dmg.
-2. Перетащите «Corsairs Iddictive Remaster.app» в папку Applications.
+1. Откройте скачанный образ Corsairs-Remaster-macOS.dmg.
+2. Перетащите «Corsairs Remaster.app» в папку Applications.
 3. Откройте игру из «Программ» (Applications).
 
 В главном меню справа сверху есть кнопка «Обновить игру» — она сама

@@ -57,12 +57,12 @@ def capture_destination(repo: Path, output: Path) -> Path:
     canonical = repo / "experiments/native-metal/.cache/diagnostics/retained-native-build"
     if output == canonical:
         return output
-    scratch = os.environ.get("CODEX_SCRATCH_DIR")
+    scratch = os.environ.get("CORSAIRS_SCRATCH_DIR")
     if (scratch and not Path(scratch).resolve().is_relative_to(repo)
             and output != Path(scratch).resolve() and output.is_relative_to(Path(scratch).resolve())):
         return output
     raise RuntimeError(f"Persistent capture has one slot: {canonical}; "
-                       "reuse it or use CODEX_SCRATCH_DIR from the bounded scratch producer")
+                       "reuse it or use CORSAIRS_SCRATCH_DIR from the bounded scratch producer")
 
 
 def capture(repo: Path, output: Path, target: str, max_bytes: int,
@@ -202,7 +202,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument("--output", type=Path,
-                        help="Defaults to the sole retained-build slot; alternative must be inside CODEX_SCRATCH_DIR")
+                        help="Defaults to the sole retained-build slot; alternative must be inside CORSAIRS_SCRATCH_DIR")
     parser.add_argument("--target", default="sea-fleet-benchmark")
     parser.add_argument("--max-bytes", type=int, required=True)
     parser.add_argument("--retain-for", required=True,

@@ -370,7 +370,7 @@ install_args=()
 if [[ "$use_seamless" == 1 ]]; then
     install_args+=(--seamless)
 fi
-if [[ -w "/Applications/Corsairs Iddictive Remaster.app" ]] || [[ "$cmd" != "stage" ]]; then
+if [[ -w "/Applications/Corsairs Remaster.app" ]] || [[ "$cmd" != "stage" ]]; then
     run_step "Install played app" "install" bash "$root/install-engine.sh" "${install_args[@]+"${install_args[@]}"}"
 fi
 

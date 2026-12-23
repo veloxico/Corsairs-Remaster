@@ -3,7 +3,7 @@
 tools/export_metal_app.py
 
 Exports a fully standalone, public macOS application bundle:
-  dist/Corsairs Iddictive Remaster.app (bundle ID: us.iddictive.corsairs)
+  dist/Corsairs Remaster.app (bundle ID: us.iddictive.corsairs)
 
 The public app bundle is completely independent of Xcode, Homebrew, repository,
 and user Python installations. It contains:
@@ -35,15 +35,15 @@ from typing import Any
 from cli_progress import ProgressReporter, format_bytes, run_quiet
 from metal_storage import ensure_space, owned_output, tree_bytes
 
-DEFAULT_APP_NAME = "Corsairs Iddictive Remaster.app"
+DEFAULT_APP_NAME = "Corsairs Remaster.app"
 BUNDLE_ID = "us.iddictive.corsairs"
-DISPLAY_NAME = "Corsairs Iddictive Remaster"
+DISPLAY_NAME = "Corsairs Remaster"
 FORBIDDEN_PREFIXES = ("/opt/homebrew", "/usr/local", "/Users/")
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Export standalone public Corsairs Iddictive Remaster.app."
+        description="Export standalone public Corsairs Remaster.app."
     )
     parser.add_argument(
         "-o",

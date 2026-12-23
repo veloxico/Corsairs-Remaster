@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Public launcher coordinator for Corsairs Iddictive Remaster.app.
+"""Public launcher coordinator for Corsairs Remaster.app.
 
 Runs inside the standalone macOS application bundle under the bundled,
 isolated Python 3.14 runtime. Manages user-state initialization, symlinks
@@ -127,7 +127,7 @@ def rotate_launch_log(log_file: Path) -> None:
 
 def parse_args() -> tuple[argparse.Namespace, list[str]]:
     parser = argparse.ArgumentParser(
-        description="Public launcher coordinator for Corsairs Iddictive Remaster."
+        description="Public launcher coordinator for Corsairs Remaster."
     )
     parser.add_argument(
         "--stage-only",
@@ -184,7 +184,7 @@ def notify_update_in_progress(stage: str) -> None:
     """Show a native macOS alert so the player never wonders why the game didn't open."""
     safe_stage = stage.replace("\\", "\\\\").replace('"', '\\"')
     script = (
-        f'set resp to display alert "Идёт обновление Corsairs Iddictive Remaster" '
+        f'set resp to display alert "Идёт обновление Corsairs Remaster" '
         f'message "Сейчас устанавливается обновление с GitHub ({safe_stage}).\\n\\n'
         f'Не запускайте игру вручную — она откроется автоматически сразу после завершения." '
         f'buttons {{"Понятно", "Показать окно обновления"}} '
@@ -222,7 +222,7 @@ def main() -> int:
         fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except (BlockingIOError, OSError):
         os.close(lock_fd)
-        sys.exit("Error: Another instance of Corsairs Iddictive Remaster is already running or staging.")
+        sys.exit("Error: Another instance of Corsairs Remaster is already running or staging.")
 
     # Keep lock held across os.execve through kernel file description inheritance
     os.set_inheritable(lock_fd, True)

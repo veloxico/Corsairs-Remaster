@@ -329,7 +329,7 @@ the changing checkout. Scaled-piece and blast first failures are retained in
 fixtures; `runtime.md` owns canonical build and actual player-scene verdicts.
 
 `secondary-scene/native-hook/prepare.py` extends the retained current-ABI CORE
-driver with an actual moved orphan token. Set `CODEX_SCRATCH_DIR` to a task-owned
+driver with an actual moved orphan token. Set `CORSAIRS_SCRATCH_DIR` to a task-owned
 temporary directory and run `<impact|laser|blast> --run` serially. The fixture
 creates a real separating cut for setup, removes the original SHIP through its
 AI owner, checks continued motion and an outgoing-hit negative, then exercises

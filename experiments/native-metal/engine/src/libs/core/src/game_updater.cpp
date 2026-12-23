@@ -33,8 +33,9 @@ namespace storm::game_updater
 namespace
 {
 
-constexpr const char *kDefaultCheckUrl = "https://api.github.com/repos/iddictive/Corsairs-Remaster/commits/main";
-constexpr const char *kDefaultAppPath = "/Applications/Corsairs Iddictive Remaster.app";
+// Keep the branch in step with UPDATE_BRANCH in update-corsairs.sh.
+constexpr const char *kDefaultCheckUrl = "https://api.github.com/repos/veloxico/Corsairs-Remaster/commits/combat-fixes";
+constexpr const char *kDefaultAppPath = "/Applications/Corsairs Remaster.app";
 
 struct UpdaterState
 {
@@ -217,7 +218,7 @@ std::string Fetch(const std::string &url, const char *accept, size_t limit)
     std::string arg_mt_val = "10";
     std::string arg_h = "-H";
     std::string arg_accept = std::string("Accept: ") + accept;
-    std::string arg_ua = "User-Agent: Corsairs-Iddictive-Remaster";
+    std::string arg_ua = "User-Agent: Corsairs-Remaster";
     std::string arg_url = url;
 
     char *argv[] = {
@@ -353,10 +354,10 @@ std::string QueryStatus(const std::string &url)
     if (std::find(info.ancestors.begin(), info.ancestors.end(), remote) != info.ancestors.end())
         return "up_to_date";
 
-    constexpr std::string_view suffix = "/commits/main";
-    if (!url.ends_with(suffix))
+    const auto commits = url.rfind("/commits/");
+    if (commits == std::string::npos)
         return "error";
-    const auto repo_prefix = url.substr(0, url.size() - suffix.size());
+    const auto repo_prefix = url.substr(0, commits);
 
     std::string status = CompareStatus(repo_prefix, info.commit, remote);
     if (status.empty() && !info.base.empty() && info.base != info.commit)

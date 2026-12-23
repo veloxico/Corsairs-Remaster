@@ -19,3 +19,7 @@ dist/
 /docs/evidence/**/*.ppm
 /tools/hd_textures/upscale2x
 /tools/hd_textures/bc_encode
+
+# Personal Claude settings and notes.
+/.claude/settings.local.json
+/CLAUDE.local.md

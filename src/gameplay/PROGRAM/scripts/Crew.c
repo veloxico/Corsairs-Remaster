@@ -170,7 +170,7 @@ int GetSalaryForShip(ref chref)
     return nPaymentQ;
 }
 // boal новый учет зп <--
-// Codex crew debt ledger v1. CrewPayment and Partition.MonthPart are projections.
+// Crew debt ledger v1. CrewPayment and Partition.MonthPart are projections.
 bool CrewDebt_IsOpenStatus(string debtStatus)
 {
 	// "escaped": кредитор сбежал без расчёта — доля списана, запись закрыта.

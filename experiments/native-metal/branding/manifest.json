@@ -1,10 +1,10 @@
 {
   "role": "main menu logo",
   "source": "menu-logo.png",
-  "source_sha256": "791aa82c427b2f6bcb9adc19350d2e7c7427fddde4884b306a83a4d9c093d93f",
-  "target": "RESOURCE/Textures/INTERFACES/iddictive_menu_logo.tga.tx",
-  "prepared": "prepared/iddictive_menu_logo.tga.tx",
-  "sha256": "13e53a9f16bc97a8ace5edab1248d99371428805bb45e0a3db2da5603eda4027",
+  "source_sha256": "6aa1d48cf915e34e6a7c1c534bd893ddfa421913889f8accdf8ce7feb84ec83e",
+  "target": "RESOURCE/Textures/INTERFACES/game_menu_logo.tga.tx",
+  "prepared": "prepared/game_menu_logo.tga.tx",
+  "sha256": "d963cd7193f57f286a49c7fd2fe1cad78d70378584220248b7e1c1e2c7b131a1",
   "dimensions": [
     1024,
     366

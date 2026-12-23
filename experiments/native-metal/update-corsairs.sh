@@ -1,16 +1,18 @@
 #!/bin/bash
-# Self-contained macOS updater for Corsairs Iddictive Remaster.
+# Self-contained macOS updater for Corsairs Remaster.
 # Runs outside the .app bundle (launched in Terminal.app from the main menu),
 # tracks live progress (including Ninja build progress) with clear user guidance,
 # blocks accidental manual game launches via .updater-state.json while updating,
-# syncs the latest main branch + submodules from GitHub, builds & signs /Applications,
+# syncs the latest update branch + submodules from GitHub, builds & signs /Applications,
 # and automatically relaunches the game on completion.
 set -euo pipefail
 
-REPO_URL="https://github.com/iddictive/Corsairs-Remaster.git"
+REPO_URL="https://github.com/veloxico/Corsairs-Remaster.git"
+UPDATE_BRANCH="combat-fixes"  # keep in step with kDefaultCheckUrl in game_updater.cpp
+# Dependency archive of the original project; its SHA-256 is checked below.
 INPUTS_URL="https://github.com/iddictive/Corsairs-Remaster/releases/download/experimental-metal/Corsairs-Metal-build-inputs.tar.gz"
 INPUTS_SHA256="da54154935a894e84ca3a9d95248a2586605c5f417ec5965a1b3490cb5439a89"
-DEFAULT_APP="/Applications/Corsairs Iddictive Remaster.app"
+DEFAULT_APP="/Applications/Corsairs Remaster.app"
 BUNDLE_ID="us.iddictive.corsairs"
 MIN_FREE_KB=$((12 * 1024 * 1024))
 
@@ -138,7 +140,7 @@ if [[ "$DRY_RUN" -eq 0 ]]; then
 fi
 
 echo "================================================================"
-echo "  Корсары: Iddictive Remaster — автообновление с GitHub"
+echo "  Corsairs Remaster — автообновление с GitHub"
 echo "================================================================"
 echo ""
 echo "  ВАЖНО:"
@@ -196,7 +198,7 @@ fi
 if [[ "$APP_PATH" != "$DEFAULT_APP" ]]; then
     log_msg "  Установщик обновляет стандартный путь: $DEFAULT_APP"
     if [[ ! -d "$DEFAULT_APP" ]]; then
-        echo "Переместите «Corsairs Iddictive Remaster.app» в папку /Applications и повторите обновление." >&2
+        echo "Переместите «Corsairs Remaster.app» в папку /Applications и повторите обновление." >&2
         exit 1
     fi
     APP_PATH="$DEFAULT_APP"
@@ -254,7 +256,7 @@ REPO_DIR="$HOME/.cache/corsairs-remaster-updater/repo"
 MANAGED_REPO=1
 if [[ -d "$HOME/Corsairs-Remaster/.git" ]]; then
     existing_origin=$(git -C "$HOME/Corsairs-Remaster" remote get-url origin 2>/dev/null || echo "")
-    if [[ "$existing_origin" =~ github\.com[:/]iddictive/Corsairs-Remaster(\.git)?$ ]]; then
+    if [[ "$existing_origin" =~ github\.com[:/]veloxico/Corsairs-Remaster(\.git)?$ ]]; then
         REPO_DIR="$HOME/Corsairs-Remaster"
         MANAGED_REPO=0
     fi
@@ -268,7 +270,7 @@ fi
 # Fast preflight check against Contents/Resources/build-info.json before cloning anything
 BUILD_INFO_JSON="$APP_PATH/Contents/Resources/build-info.json"
 if [[ -f "$BUILD_INFO_JSON" ]]; then
-    remote_main_sha=$(git ls-remote "$REPO_URL" refs/heads/main 2>/dev/null | awk 'NR==1 {print tolower($1)}' || true)
+    remote_main_sha=$(git ls-remote "$REPO_URL" "refs/heads/$UPDATE_BRANCH" 2>/dev/null | awk 'NR==1 {print tolower($1)}' || true)
     if [[ "$remote_main_sha" =~ ^[0-9a-f]{40}$ ]]; then
         up_to_date_sha=$(python3 - "$BUILD_INFO_JSON" "$remote_main_sha" <<'PYCHECK' 2>/dev/null || true
 import json, sys
@@ -306,7 +308,7 @@ log_msg "[3/6] Получение свежего кода с GitHub..."
 if [[ ! -d "$REPO_DIR/.git" ]]; then
     mkdir -p "$(dirname "$REPO_DIR")"
     rm -rf "$REPO_DIR"
-    git clone --depth 1 --filter=blob:none --single-branch --recurse-submodules --shallow-submodules --progress "$REPO_URL" "$REPO_DIR" 2>&1 | tee -a "$LOG_FILE"
+    git clone --depth 1 --filter=blob:none --single-branch --branch "$UPDATE_BRANCH" --recurse-submodules --shallow-submodules --progress "$REPO_URL" "$REPO_DIR" 2>&1 | tee -a "$LOG_FILE"
 else
     cd "$REPO_DIR"
     if [[ -n "$(git status --porcelain)" ]]; then
@@ -315,12 +317,14 @@ else
         exit 1
     fi
     if [[ "$MANAGED_REPO" -eq 1 ]]; then
-        git fetch --depth 1 origin main 2>&1 | tee -a "$LOG_FILE"
-        git checkout -B main FETCH_HEAD 2>&1 | tee -a "$LOG_FILE"
+        # A workspace left by the original project keeps its cache but follows this repository.
+        git remote set-url origin "$REPO_URL"
+        git fetch --depth 1 origin "$UPDATE_BRANCH" 2>&1 | tee -a "$LOG_FILE"
+        git checkout -B "$UPDATE_BRANCH" FETCH_HEAD 2>&1 | tee -a "$LOG_FILE"
     else
-        git fetch origin main 2>&1 | tee -a "$LOG_FILE"
+        git fetch origin "$UPDATE_BRANCH" 2>&1 | tee -a "$LOG_FILE"
         if ! git merge-base --is-ancestor HEAD FETCH_HEAD 2>/dev/null; then
-            echo "Локальная ветка в $REPO_DIR разошлась с origin/main; автоматический fast-forward остановлен." >&2
+            echo "Локальная ветка в $REPO_DIR разошлась с origin/$UPDATE_BRANCH; автоматический fast-forward остановлен." >&2
             exit 1
         fi
         git merge --ff-only FETCH_HEAD 2>&1 | tee -a "$LOG_FILE"
@@ -462,7 +466,7 @@ notify_macos "Корсары обновлены ($target_rev)" "Запускаю
 echo ""
 echo "================================================================"
 echo "  Готово! Установлено обновление (коммит $target_rev)."
-echo "  Запускаю Corsairs Iddictive Remaster..."
+echo "  Запускаю Corsairs Remaster..."
 echo "  Это окно можно закрыть."
 echo "================================================================"
 

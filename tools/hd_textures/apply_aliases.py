@@ -4,7 +4,7 @@ import json, os, shutil, sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-GAME = Path("/Applications/Corsairs Iddictive Remaster.app/Contents/Resources/RESOURCE/Textures")
+GAME = Path("/Applications/Corsairs Remaster.app/Contents/Resources/RESOURCE/Textures")
 out = Path(sys.argv[1])
 for name, source in json.loads((HERE / "aliases.json").read_text()).items():
     if (GAME / name).exists():

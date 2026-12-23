@@ -1,6 +1,9 @@
-# Native Metal Engine & Ordnance Invariants
+---
+paths:
+  - "experiments/native-metal/**"
+---
 
-Scoped to `experiments/native-metal/` (not loaded for unrelated gameplay/script/docs work).
+# Native Metal Engine & Ordnance Invariants
 
 ## Ordnance & Hull Cleavage
 - Run `experiments/native-metal/phonk_ordnance_state_probe.cpp` before rebuilding `engine-1` after missile state, ricochet, Stage-2, or cleavage edits.

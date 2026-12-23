@@ -320,7 +320,7 @@ string GetTimeString()
 }
 // boal <--
 
-// Codex: one stable, silent journal row per systemic consequence owner.
+// One stable, silent journal row per systemic consequence owner.
 void Journal_SetSystemEntry(string idQuest, string logName, string body)
 {
 	if (CheckAttribute(pchar, "SystemJournal." + idQuest + ".Body") && pchar.SystemJournal.(idQuest).Body == body) return;

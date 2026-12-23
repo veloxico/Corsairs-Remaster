@@ -1,22 +1,20 @@
 <p align="center">
-  <img src="experiments/native-metal/branding/menu-logo.png" alt="Corsairs: City of Abandoned Ships — Reconstruction — Iddictive Remaster" width="720">
+  <img src="experiments/native-metal/branding/menu-logo.png" alt="Corsairs: City of Abandoned Ships — Reconstruction" width="720">
 </p>
 
-<h1 align="center">Corsairs · Iddictive Remaster</h1>
+<h1 align="center">Corsairs Remaster</h1>
 
 <p align="center">Sail, fight and trade in City of Abandoned Ships, running natively on Apple Silicon through Metal.</p>
 
 <p align="center">
-  <a href="https://drive.google.com/drive/folders/1JDiOAg3S3OgKAATjjA7TZfIHW39u2Wi8">Download for macOS</a> ·
-  <a href="#quick-start">Quick start</a> ·
+  <a href="#build-from-source">Build from source</a> ·
   <a href="#downloads">Downloads</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
-  <a href="https://iddictive.us/cases/corsairs-native-metal/">Project case</a> ·
+  <a href="#attribution">Attribution</a> ·
   <a href="#russian">Русский</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/iddictive/Corsairs-Remaster/releases/tag/experimental-metal"><img alt="Experimental release" src="https://img.shields.io/github/v/release/iddictive/Corsairs-Remaster?include_prereleases"></a>
   <img alt="macOS 15 or newer" src="https://img.shields.io/badge/macOS-15%2B-333333">
   <img alt="Apple Silicon" src="https://img.shields.io/badge/Apple%20Silicon-arm64-333333">
 </p>
@@ -29,13 +27,7 @@ A native Mac version of GPK 1.3.2 AT + ReConstruction 1.4.1, with a Metal render
 
 *English promotional edit of the player’s menu capture. The game interface remains Russian.*
 
-## Quick start
-
-1. Download `Corsairs-Iddictive-Remaster-macOS.zip` from [Google Drive](https://drive.google.com/drive/folders/1JDiOAg3S3OgKAATjjA7TZfIHW39u2Wi8).
-2. Extract it and move **Corsairs Iddictive Remaster.app** to Applications.
-3. Open the app and play.
-
-Requires Apple Silicon and macOS 15 or newer. Saves and settings live separately in `~/Library/Application Support/Iddictive Corsairs`; replacing the app preserves your progress.
+Requires Apple Silicon and macOS 15 or newer. This fork has no ready-made app yet: it is built from source on top of the original project's app. Saves and settings live separately in `~/Library/Application Support/Iddictive Corsairs`; replacing the app preserves your progress.
 
 ## Features
 
@@ -45,30 +37,29 @@ Requires Apple Silicon and macOS 15 or newer. Saves and settings live separately
 - Crime, reputation, surrender and custody changes.
 - Shared squad supplies and cabin officer equipment adapters.
 - Progression balancing and per-hit firearm damage limits.
+- Large nation flags and readable names on the world map, a land mini-map.
 - Consistent trade-journal units, a revised main menu and external player state.
 
 <p align="center">
   <a href="docs/images/on-deck.webp"><img src="docs/images/on-deck.webp" alt="Captain and crew on the moving ship’s deck" width="1040"></a>
 </p>
 
-*English promotional edit of the player’s deck capture. The [case study](https://iddictive.us/cases/corsairs-native-metal/) explains the renderer and gameplay changes.*
+*English promotional edit of the player’s deck capture.*
 
 ## Downloads
 
 | Package | Use it for | Where to get it |
 | --- | --- | --- |
-| macOS app | Playing; engine, game data and runtime libraries included | [Google Drive folder](https://drive.google.com/drive/folders/1JDiOAg3S3OgKAATjjA7TZfIHW39u2Wi8) |
-| Pinned build inputs | Building from source; dependency headers, tools and reviewed originals | [Experimental release](https://github.com/iddictive/Corsairs-Remaster/releases/tag/experimental-metal) |
-| Source checkout | Editing the renderer, launchers and reviewed gameplay adapters | [This repository](https://github.com/iddictive/Corsairs-Remaster) |
-
-The app ZIP is 11,298,197,161 bytes. The smaller build-input archive is not the full game download.
+| Source of this fork | Engine, renderer, scripts and tools | [This repository](https://github.com/veloxico/Corsairs-Remaster) |
+| Original project's macOS app | Game data for local staging | [Original repository](https://github.com/iddictive/Corsairs-Remaster) |
+| Pinned build inputs | Dependency headers, tools and reviewed originals | [Original project's release](https://github.com/iddictive/Corsairs-Remaster/releases/tag/experimental-metal) |
 
 ## Build from source
 
-Requires Apple Silicon, macOS 15+, Xcode command-line tools and Python 3.10+. Install the downloadable app first: it supplies game assets for local development staging.
+Requires Apple Silicon, macOS 15+, Xcode command-line tools and Python 3.10+. Install the original project's app first and rename it to `/Applications/Corsairs Remaster.app`: it supplies game assets for local development staging.
 
 ```sh
-git clone https://github.com/iddictive/Corsairs-Remaster.git
+git clone --branch combat-fixes --recurse-submodules https://github.com/veloxico/Corsairs-Remaster.git
 cd Corsairs-Remaster
 curl -fL -o build-inputs.tar.gz \
   https://github.com/iddictive/Corsairs-Remaster/releases/download/experimental-metal/Corsairs-Metal-build-inputs.tar.gz
@@ -105,6 +96,9 @@ Restart after a resolution change if borders or incomplete interface graphics ap
 
 ## Attribution
 
+Based on [Corsairs Remaster](https://github.com/iddictive/Corsairs-Remaster) by Mikhail Drozdov (iddictive).
+Missile flight & trajectory module: [Apogee](https://github.com/iddictive/Apogee). Explosion VFX & blast wave module: [Shockwave](https://github.com/iddictive/Shockwave). Both are under Apache 2.0.
+
 `experiments/native-metal` is the supported runtime. `experiments/native-storm` retains source adapters required by the build; its old runtime is unsupported. The engine's original GPLv3 license is retained in `experiments/native-metal/engine/LICENSE.txt`; dependency notices accompany the build inputs. This repository does not grant ownership of third-party game content.
 
 ---
@@ -117,11 +111,7 @@ Restart after a resolution change if borders or incomplete interface graphics ap
 
 ### Установка
 
-1. Скачайте `Corsairs-Iddictive-Remaster-macOS.zip` из [папки Google Drive](https://drive.google.com/drive/folders/1JDiOAg3S3OgKAATjjA7TZfIHW39u2Wi8).
-2. Распакуйте архив и перенесите приложение в Applications.
-3. Запустите игру.
-
-Нужны Apple Silicon и macOS 15 или новее. Интерфейс игры остаётся русским; англоязычные иллюстрации в README подготовлены для презентации проекта. Сохранения и настройки хранятся отдельно от приложения и переживают его замену.
+Готового приложения у этого форка пока нет, игра собирается из исходников: см. [Build from source](#build-from-source). Нужны Apple Silicon и macOS 15 или новее. Сохранения и настройки хранятся отдельно от приложения и переживают его замену.
 
 ### Что изменено
 
@@ -131,6 +121,8 @@ Restart after a resolution change if borders or incomplete interface graphics ap
 
 ### Разработка
 
-Команды сборки приведены в [Build from source](#build-from-source), порядок работы — в [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). Полная игра скачивается с Drive; архив входных данных для сборки — из [Releases](https://github.com/iddictive/Corsairs-Remaster/releases/tag/experimental-metal).
+Команды сборки приведены в [Build from source](#build-from-source), порядок работы — в [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
-[История изменений](CHANGELOG.md) · [Статья со скриншотами](https://iddictive.us/cases/corsairs-native-metal/)
+[История изменений](CHANGELOG.md)
+
+Основано на [Corsairs Remaster](https://github.com/iddictive/Corsairs-Remaster), автор — Mikhail Drozdov (iddictive).

@@ -1,5 +1,5 @@
 import struct,numpy as np,os
-R="/Applications/Corsairs Iddictive Remaster.app/Contents/Resources/RESOURCE/"
+R="/Applications/Corsairs Remaster.app/Contents/Resources/RESOURCE/"
 def _565(c):
     r=(c>>11)&31;g=(c>>5)&63;b=c&31
     return np.stack([(r<<3)|(r>>2),(g<<2)|(g>>4),(b<<3)|(b>>2)],-1).astype(np.int32)

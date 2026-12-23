@@ -21,7 +21,7 @@ void InitInterface(string iniName)
 	
 	string gitCommit = GetInstalledGitCommit();
 	string buildId = GetInstalledBuildId();
-	string versionLabel = "Iddictive Remaster";
+	string versionLabel = "Corsairs Remaster";
 	if (strlen(gitCommit) >= 7) versionLabel = versionLabel + " · " + strcut(gitCommit, 0, 6);
 	else if (buildId != "") versionLabel = versionLabel + " · " + buildId;
 	SetFormatedText("VERSION", versionLabel);
@@ -31,7 +31,7 @@ void InitInterface(string iniName)
 	bUpdateConfirmedCurrent = false;
 	bUpdatePollActive = false;
 	SendMessage(&GameInterface, "lsls", MSG_INTERFACE_MSG_TO_NODE, "BTN_UPDATE", 0, "#Обновить игру");
-	SendMessage(&GameInterface, "lsls", MSG_INTERFACE_MSG_TO_NODE, "BTN_WEBSITE", 0, "#iddictive.us");
+	SendMessage(&GameInterface, "lsls", MSG_INTERFACE_MSG_TO_NODE, "BTN_WEBSITE", 0, "#GitHub");
 	
 	SetEventHandler("NewGamePress","NewGamePress",0);
 	SetEventHandler("LoadPress","LoadPress",0);
@@ -220,7 +220,7 @@ void MoveFinished()
 
 void OpenPortfolioURL()
 {
-	OpenExternalURL("https://iddictive.us/");
+	OpenExternalURL("https://github.com/veloxico");
 }
 
 void StartGameUpdateInstall()

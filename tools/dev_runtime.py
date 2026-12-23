@@ -29,7 +29,7 @@ METAL = PROJECT / "experiments/native-metal"
 BASELINE = METAL / "inputs/gameplay"
 WORKSPACE = PROJECT / "gameplay"
 STATE_ROOT = METAL / ".cache/dev-runtime"
-INSTALLED_APP = Path("/Applications/Corsairs Iddictive Remaster.app")
+INSTALLED_APP = Path("/Applications/Corsairs Remaster.app")
 
 
 def digest(data: bytes) -> str:

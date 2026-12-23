@@ -44,7 +44,7 @@ def verify(archive, inventory, payload, extracted, receipt):
             i = by_name[e['name']]
             assert (i.file_size, i.CRC) == (e['size'], e['crc']), e['name']
             assert i.external_attr >> 16 == e['mode'], ('mode', e['name'])
-            assert not any(p.lower() in {'save','userdata','logs','.git','.codex','profiles','case-inputs'} for p in Path(i.filename).parts), i.filename
+            assert not any(p.lower() in {'save','userdata','logs','.git','.codex','.claude','profiles','case-inputs'} for p in Path(i.filename).parts), i.filename
         with Path(archive).open('rb') as f:
             f.seek(-min(65557, Path(archive).stat().st_size), 2); tail = f.read()
         assert b'PK\x06\x06' in tail and b'PK\x06\x07' in tail, 'Missing ZIP64 EOCD/locator'

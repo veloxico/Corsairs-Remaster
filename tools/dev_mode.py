@@ -4,7 +4,7 @@
 Watches:
 1. Canonical gameplay sources in src/gameplay/ (scripts, interfaces, INI, dialogues, weather, particles).
    Atomic synchronization to experiments/native-metal/.cache/runtime and
-   /Applications/Corsairs Iddictive Remaster.app without restarting the game.
+   /Applications/Corsairs Remaster.app without restarting the game.
 2. Engine C++, Objective-C++, and Metal shader sources in experiments/native-metal/.
    Automatic incremental ninja rebuilds with ms timing, clean diagnostics,
    staged engine update, and candidate installation when the game is idle.
@@ -32,7 +32,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TOOLS = ROOT / "tools"
 METAL = ROOT / "experiments/native-metal"
 DEFAULT_RUNTIME = METAL / ".cache/runtime"
-INSTALLED_APP = Path(os.environ.get("CORSAIRS_INSTALLED_APP", "/Applications/Corsairs Iddictive Remaster.app"))
+INSTALLED_APP = Path(os.environ.get("CORSAIRS_INSTALLED_APP", "/Applications/Corsairs Remaster.app"))
 ENGINE_BIN = METAL / ".cache/build/bin/engine-1"
 STAGED_ENGINE = METAL / ".cache/CorsairsMetal.app/Contents/MacOS/metal-engine"
 

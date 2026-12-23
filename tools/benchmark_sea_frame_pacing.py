@@ -23,7 +23,7 @@ import metal_tour as tour
 
 ROOT = Path(__file__).resolve().parents[1]
 NATIVE = ROOT / "experiments/native-metal"
-APP = Path("/Applications/Corsairs Iddictive Remaster.app")
+APP = Path("/Applications/Corsairs Remaster.app")
 STAGED_APP = NATIVE / ".cache/CorsairsMetal.app"
 STAGED_RUNTIME = NATIVE / ".cache/runtime"
 DEFAULT_PLAYER_DIR = Path.home() / "Library/Application Support/Iddictive Corsairs"
@@ -1280,7 +1280,7 @@ def main() -> int:
     parser.add_argument("--output-dir", type=Path, help="Optional directory to write baseline.json, README.md, and copies of artifacts")
     parser.add_argument("--player-dir", type=Path, default=DEFAULT_PLAYER_DIR)
     parser.add_argument("--save-path", type=Path)
-    parser.add_argument("--installed", action="store_true", help="Benchmark /Applications/Corsairs Iddictive Remaster.app instead of staged candidate")
+    parser.add_argument("--installed", action="store_true", help="Benchmark /Applications/Corsairs Remaster.app instead of staged candidate")
     parser.add_argument("--duration", type=int, default=12, help="Control duration in seconds (default 12); tour follows the route clock")
     parser.add_argument("--sample-sec", type=int, help="/usr/bin/sample seconds (default: 10, port chapter: 0; 0 disables)")
     parser.add_argument("--sample-delay", type=float, default=2.5, help="Delay after sea start (tour: storm onset) before sampling")

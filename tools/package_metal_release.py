@@ -79,9 +79,9 @@ def package(
         raise ValueError(f"Unsupported DMG format {dmg_format}; choose from {', '.join(VALID_DMG_FORMATS)}")
     resolved = output.resolve()
     if (resolved.is_relative_to(ROOT.resolve())
-            and resolved != dist.resolve() / "Corsairs-Iddictive-Remaster-macOS.dmg"):
+            and resolved != dist.resolve() / "Corsairs-Remaster-macOS.dmg"):
         raise ValueError(
-            "Local release output is dist/Corsairs-Iddictive-Remaster-macOS.dmg; "
+            "Local release output is dist/Corsairs-Remaster-macOS.dmg; "
             "use the handoff destination for distribution, not versioned local copies"
         )
     if output.exists() or output.is_symlink() or receipt.exists() or receipt.is_symlink():
@@ -223,8 +223,8 @@ def main() -> None:
     parser.add_argument(
         "--output",
         type=Path,
-        default=ROOT / "dist/Corsairs-Iddictive-Remaster-macOS.dmg",
-        help="New public .dmg path (default: dist/Corsairs-Iddictive-Remaster-macOS.dmg)",
+        default=ROOT / "dist/Corsairs-Remaster-macOS.dmg",
+        help="New public .dmg path (default: dist/Corsairs-Remaster-macOS.dmg)",
     )
     parser.add_argument(
         "--format",

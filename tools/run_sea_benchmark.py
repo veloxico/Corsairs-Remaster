@@ -16,7 +16,7 @@ from metal_storage import diagnostic_run, ensure_build_size, ensure_space, maint
 
 ROOT = Path(__file__).resolve().parents[1]
 NATIVE = ROOT / "experiments/native-metal"
-APP = Path("/Applications/Corsairs Iddictive Remaster.app")
+APP = Path("/Applications/Corsairs Remaster.app")
 
 
 def distribution(values: list[float]) -> dict[str, float]:

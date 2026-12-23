@@ -12,7 +12,7 @@ do not accept scene startup, live reload or timing.
 
 ## Contract and owners
 
-The sole target is /Applications/Corsairs Iddictive Remaster.app.
+The sole target is /Applications/Corsairs Remaster.app.
 run-dev.sh delegates to tools/dev_runtime.py. Launch uses the installed
 Contents/MacOS/launch entry point, which invokes its bundled public_launcher.py.
 That launcher owns Application Support/Iddictive Corsairs, SAVE, settings, logs,
@@ -40,7 +40,7 @@ when that consumer needs exact binary/ABI state across a later cache rebuild.
 There is one persistent slot:
 `experiments/native-metal/.cache/diagnostics/retained-native-build`.
 An explicit `--output` may select only that slot or a child of the bounded
-producer's `CODEX_SCRATCH_DIR` outside the checkout; dated archive/output aliases
+producer's `CORSAIRS_SCRATCH_DIR` outside the checkout; dated archive/output aliases
 are rejected before capture. Resolve the slot's recorded consumer/release condition before replacing
 a different build. Temporary comparisons use the existing bounded scratch runner.
 It checks
@@ -102,26 +102,13 @@ These are different owners, not three release installations:
 
 | Path | Retained purpose |
 | --- | --- |
-| `/Applications/Corsairs Iddictive Remaster.app` | Sole player engine and complete game resources |
+| `/Applications/Corsairs Remaster.app` | Sole player engine and complete game resources |
 | `experiments/native-metal/engine`, adjacent renderer files and `inputs/` | Editable source and manifest-bound rebuild dependencies |
 | `experiments/native-metal/.cache/` | One reusable build; disposable staging resources are restored as APFS clones only when needed |
 | `.local-archives/` | Remaining unique player state, original captures and irreproducible inputs; source/history lives in Git, with no new build or source-copy catalogue |
 | `dist/` | Disposable packaging work; a ZIP exists only for an explicit handoff |
 
 Do not move source or unique evidence into a new folder to disguise disk usage.
-Recovered archive sources and their path indexes are retained in the local Git
-branch `codex/recovered-archive-sources-20261020`; inspect them with
-`git show codex/recovered-archive-sources-20261020:recovery-index.json`.
-`orphan-source-index.json`, `recovery-symlinks.json`,
-`container-reconstruction.json` and `remaining-aliases.json` on that branch
-resolve older inputs, links, containers and deduplicated evidence paths.
-Imported history is anchored under `refs/recovery/private-history/*` and
-`refs/recovery/storm-engine/*`. These recovery refs are local and include private
-historical context; they are not part of the public remote delivery.
-Public source recovery uses branch `codex/recovered-sources` and its
-`recovered-sources/index.json`: unique historical code and build inputs, with
-machine-specific paths normalized. Its ancestry contains only the public
-mainline, never the private recovery history or agent notes.
 
 Use the common owner to inspect storage or losslessly compact cold evidence:
 
@@ -233,32 +220,14 @@ deck tracing off. Gameplay Log_Info notifications and fatal stderr remain.
 gameplay/ remains ignored scratch space. Accepted edits need integration into
 their durable source before canonical staging or clean-checkout delivery.
 
-## Codex environment actions
+## FPS profile capture
 
-The saved Corsairs project's local `.codex/environments/environment.toml`
-exposes the installed-game actions and a read-only diagnostic capture:
-
-| Action | Effect |
-| --- | --- |
-| Обновить установленную игру | Runs `experiments/native-metal/run.sh --stage-only`: builds the current engine, prepares reviewed resources and updates the played app in `/Applications`. The game must be closed; this action does not launch it. |
-| Открыть установленную игру | Opens `/Applications/Corsairs Iddictive Remaster.app` through `/usr/bin/open`. It does not build or update the game and uses the installed launcher's existing player-state owner. |
-| Записать профиль FPS (через 5 секунд) | Runs `sh tools/profile-game.sh`: waits five seconds, then records ten seconds of the installed engine's CPU stacks without game input or settings changes. |
-| Проверить проект | Runs the existing `python3 tools/agent_context.py --check` repository consistency check. It does not build or launch the game. |
-
-`sh tools/profile-game.sh` also works from the repository terminal. Each capture
+`sh tools/profile-game.sh` waits five seconds, then records ten seconds of the installed
+engine's CPU stacks without game input or settings changes. Each capture
 uses a separate timestamped file under the ignored
 `experiments/native-metal/.cache/diagnostics` directory. Leave the scene being
 measured open for the whole capture. CPU samples identify active work and waits;
 they do not measure GPU time or replace the game's visible FPS counter.
-
-Setup checks the existing development tools only; it builds neither engine.
-The internal word `stage` names file preparation, not a separate player
-environment. `run.sh --launch-installed` launches the development cache despite
-its name and is therefore not the player-facing environment action.
-
-The configuration is local-only. Inspect the visible Codex menu after it has
-reloaded the environment before claiming its labels are current; disk parsing
-and launch-route inspection do not prove menu refresh.
 
 ## Ordinary content iteration
 

@@ -15,7 +15,7 @@ import subprocess
 from check_recorded_combat_audio import APP_ALIAS, ALIAS_PATH, BASE
 
 RATE = 12000
-APP = Path("/Applications/Corsairs Iddictive Remaster.app/Contents/Resources")
+APP = Path("/Applications/Corsairs Remaster.app/Contents/Resources")
 COUNTERPART = {
     "phonk_missile_impact": (90, 1120),
     "phonk_missile_impact_kalibr": (90, 1120),

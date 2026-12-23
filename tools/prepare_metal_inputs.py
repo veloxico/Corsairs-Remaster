@@ -132,7 +132,7 @@ def main():
     if target.exists():
         raise RuntimeError(f'Incomplete inputs retained for inspection: {target}')
     # Capture immutable game data from the supported app; code is Git-owned.
-    app = Path('/Applications/Corsairs Iddictive Remaster.app')
+    app = Path('/Applications/Corsairs Remaster.app')
     identity = plistlib.loads((app / 'Contents/Info.plist').read_bytes())
     if identity.get('CFBundleIdentifier') != 'us.iddictive.corsairs':
         raise RuntimeError('Expected the standalone Iddictive Corsairs app')

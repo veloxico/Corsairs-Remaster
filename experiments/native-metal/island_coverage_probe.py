@@ -8,7 +8,7 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 ASSETS = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(
-    "/Applications/Corsairs Iddictive Remaster.app/Contents/Resources/RESOURCE/Textures")
+    "/Applications/Corsairs Remaster.app/Contents/Resources/RESOURCE/Textures")
 BACKEND = (HERE / "backend.mm").read_text()
 RESOURCE = (HERE / "resources.hpp").read_text()
 GRASS = (HERE / "engine/src/libs/location/src/grass.cpp").read_text()

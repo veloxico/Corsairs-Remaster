@@ -139,15 +139,15 @@ Windows/native-storm patch tools are outside the supported Metal source workflow
 
 ```sh
 python3 tools/export_metal_app.py --check
-python3 tools/export_metal_app.py --output "dist/Corsairs Iddictive Remaster.app"
-codesign --verify --deep --strict "dist/Corsairs Iddictive Remaster.app"
+python3 tools/export_metal_app.py --output "dist/Corsairs Remaster.app"
+codesign --verify --deep --strict "dist/Corsairs Remaster.app"
 ```
 
 The exporter includes runtime dependencies and game assets, uses the native launcher and signs the complete bundle. It excludes saves, userdata, logs and repository source. Player state remains external to the replaceable app. Test the archive after native extraction into a different path; inspect library closure and strict signatures before distributing it.
 
 For a distributable ZIP, use `tools/package_metal_release.py` with `--output`
 pointing directly to its explicit handoff destination. A local handoff may use
-only `dist/Corsairs-Iddictive-Remaster-macOS.zip`; versioned release trees are
+only `dist/Corsairs-Remaster-macOS.zip`; versioned release trees are
 rejected. Remove the local ZIP after its handoff is complete, retaining the compact
 receipt. Player instructions come from
 `docs/install-ru.txt`; `--installation-text` can select a reviewed alternative.

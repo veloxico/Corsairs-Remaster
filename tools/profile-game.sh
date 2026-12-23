@@ -14,7 +14,7 @@ case "$game_pid" in
         exit 1
         ;;
 esac
-if [ "$(/bin/ps -p "$game_pid" -o comm=)" != '/Applications/Corsairs Iddictive Remaster.app/Contents/MacOS/metal-engine' ]; then
+if [ "$(/bin/ps -p "$game_pid" -o comm=)" != '/Applications/Corsairs Remaster.app/Contents/MacOS/metal-engine' ]; then
     printf 'Запущен другой движок; нужен процесс установленной игры.\n' >&2
     exit 1
 fi

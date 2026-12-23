@@ -2023,7 +2023,7 @@ and rendered command/deck transfer acceptance still require player replay.
 No permanent tests were added. Canonical native build passes; runtime scenes and
 perceived balance are not accepted by this evidence.
 
-The played `/Applications/Corsairs Iddictive Remaster.app` now contains this
+The played `/Applications/Corsairs Remaster.app` now contains this
 exact package and its native projectile-query capability. Build readiness and
 the deep/strict bundle signature pass; installed, built and VM message headers
 are identical. Player SAVE/config preservation is verified by unchanged hashes.
