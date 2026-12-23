@@ -67,8 +67,12 @@ def restore(app):
         raise RuntimeError('Expected the standalone Iddictive Corsairs app')
     resources = app / 'Contents/Resources'
     runtime = CACHE / 'runtime'
-    if runtime.exists():
-        raise RuntimeError('Development runtime already exists; refusing overwrite')
+    if runtime.exists() or runtime.is_symlink():
+        save_dir = runtime / 'SAVE'
+        has_saves = not runtime.is_symlink() and save_dir.is_dir() and any(save_dir.iterdir())
+        if runtime.is_symlink() or (runtime / 'RESOURCE/techniques').is_dir() or has_saves:
+            raise RuntimeError('Development runtime already exists; refusing overwrite')
+        shutil.rmtree(runtime)
     for name in ('PROGRAM', 'RESOURCE', 'engine.ini', 'options', 'project.df'):
         if not (resources / name).exists():
             raise RuntimeError(f'Missing application input: {name}')
@@ -105,6 +109,9 @@ def restore(app):
     staging = Path(tempfile.mkdtemp(prefix='.restore-', dir=CACHE))
     for name in ('PROGRAM', 'RESOURCE', 'engine.ini', 'options', 'project.df'):
         clone(resources / name, staging / name)
+    lower_res = resources / 'resource'
+    if lower_res.is_dir() and lower_res.resolve() != (resources / 'RESOURCE').resolve():
+        clone(lower_res, staging / 'resource')
     if (resources / 'build-info.json').is_file():
         clone(resources / 'build-info.json', staging / 'build-info.json')
     (staging / RECEIPT).write_text(json.dumps({'version': 1, 'files': {

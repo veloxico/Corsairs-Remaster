@@ -322,14 +322,17 @@ steps = [
      [],
      ["python3", str(repo / "tools/prepare_native_movies.py"), "--source-root", str(runtime)]),
     ("puerto-rico-city",
-     [repo / "tools/prepare_puerto_rico_city.py", repo / "tools/puerto_rico_city_blocks.py"],
-     [],
+     [repo / "tools/prepare_puerto_rico_city.py", repo / "tools/puerto_rico_city_blocks.py",
+      repo / "src/assets/islands/puerto-rico/layout.json", repo / "src/assets/islands/puerto-rico/manifest.json",
+      repo / "src/gameplay/PROGRAM/locations/init/PuertoRico.c"],
+     [root / ".cache/puerto-rico-city/metrics.json"],
      ["python3", str(repo / "tools/prepare_puerto_rico_city.py"), "--source-root", str(runtime)]),
     ("legacy-sea-geometry",
      [repo / "tools/prepare_legacy_sea_geometry.py", repo / "tools/prepare_seamless_sea_assets.py",
       repo / "src/assets/islands/seamless-sea/recipe.json", repo / "src/assets/islands/seamless-sea/manifest.json",
+      repo / "src/assets/islands/seamless-sea/legacy-ownership.json",
       repo / "tools/prepare_puerto_rico_city.py", repo / "tools/patch_metal_portobello_ground.py"],
-     [repo / "src/assets/islands/seamless-sea/legacy-ownership.json"],
+     [root / ".cache/legacy-sea-geometry/RESOURCE/INI/legacy_sea_geometry.ini"],
      ["python3", str(repo / "tools/prepare_legacy_sea_geometry.py"), "--source-root", str(runtime)]),
 ]
 
@@ -370,7 +373,8 @@ install_args=()
 if [[ "$use_seamless" == 1 ]]; then
     install_args+=(--seamless)
 fi
-if [[ -w "/Applications/Corsairs Remaster.app" ]] || [[ "$cmd" != "stage" ]]; then
+installed_app="${CORSAIRS_INSTALLED_APP:-/Applications/Corsairs Remaster.app}"
+if [[ -w "$installed_app" ]] || [[ "$cmd" != "stage" ]]; then
     run_step "Install played app" "install" bash "$root/install-engine.sh" "${install_args[@]+"${install_args[@]}"}"
 fi
 

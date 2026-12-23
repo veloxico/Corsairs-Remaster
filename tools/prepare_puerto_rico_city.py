@@ -526,8 +526,11 @@ def lighting_inputs(source_root, stock):
         if folder.is_dir():
             for path in folder.iterdir():
                 candidates.setdefault(path.name.lower(),path)
-        child_stems=[p.stem.lower()+"_" for p in candidates.values()
-                     if p.suffix.lower()==".gm" and p.stem.lower().startswith(prefix)]
+        child_stems={p.stem.lower()+"_" for p in candidates.values()
+                     if p.suffix.lower()==".gm" and p.stem.lower().startswith(prefix)}
+        if name == ISLAND+"PuertoRico.gm":
+            child_stems.update(f"puertorico_{role}_" for role in (*CITY_MODELS, "cityblend", "refl"))
+            child_stems.update(f"puertorico_refl_{role}_" for role in (*CITY_MODELS, "cityblend"))
         g=parse_gm(stock[name])
         expected=4*sum(b["size"]//b["stride"] for b in g["buffers"])
         for path in sorted(candidates.values()):
@@ -551,6 +554,48 @@ def lighting_inputs(source_root, stock):
     return result
 
 
+def _resolve_regular_casefold(root, relative):
+    cur = root
+    for part in Path(relative).parts:
+        if cur.is_symlink() or not cur.is_dir():
+            return None
+        direct = cur / part
+        if direct.exists() or direct.is_symlink():
+            if direct.is_symlink():
+                return None
+            cur = direct
+            continue
+        matches = [p for p in cur.iterdir() if p.name.casefold() == part.casefold()]
+        if len(matches) != 1 or matches[0].is_symlink():
+            return None
+        cur = matches[0]
+    return cur if (not cur.is_symlink() and cur.is_file()) else None
+
+
+def delivered_lighting_outputs(source_root, record):
+    """Adopt hash-verified delivered city .col streams when an optimized DMG stripped native .col inputs."""
+    expected_cols = {
+        name: row["sha256"]
+        for name, row in record.get("files", {}).items()
+        if name.lower().endswith(".col")
+    }
+    if not expected_cols:
+        return None
+    adopted = {}
+    for name, expected_sha in expected_cols.items():
+        for root in (OUTPUT, source_root):
+            candidate = _resolve_regular_casefold(root, name)
+            if candidate is None:
+                continue
+            data = candidate.read_bytes()
+            if sha(data) == expected_sha:
+                adopted[name] = data
+                break
+        else:
+            return None
+    return adopted
+
+
 def prepare(source_root, review=False):
     spec=layout()
     source_root=source_root.resolve()
@@ -570,19 +615,32 @@ def prepare(source_root, review=False):
             raise ValueError(f"Captured city input changed: {name}")
         stock[name]=data
     lighting=lighting_inputs(source_root,stock)
-    identity={"version":1,"layout_sha256":sha(LAYOUT.read_bytes()),
+    layout_hash=sha(LAYOUT.read_bytes())
+    blocks_hash=sha(Path(__file__).with_name("puerto_rico_city_blocks.py").read_bytes())
+    lighting_hashes={name:sha(data) for name,data in lighting.values()}
+    frozen=json.loads(MANIFEST.read_text()) if (not review and MANIFEST.is_file()) else None
+    adopted_cols=None
+    if (frozen is not None
+            and lighting_hashes != frozen.get("lighting_inputs")
+            and lighting_hashes.items() <= frozen.get("lighting_inputs", {}).items()
+            and frozen.get("version") == 1
+            and frozen.get("layout_sha256") == layout_hash
+            and frozen.get("blocks_sha256") == blocks_hash):
+        adopted_cols=delivered_lighting_outputs(source_root,frozen)
+        if adopted_cols is not None:
+            lighting_hashes=dict(frozen["lighting_inputs"])
+    identity={"version":1,"layout_sha256":layout_hash,
               "generator_sha256":sha(Path(__file__).read_bytes()),
-              "blocks_sha256":sha(Path(__file__).with_name("puerto_rico_city_blocks.py").read_bytes()),
+              "blocks_sha256":blocks_hash,
               "location_models_sha256":sha(LOCATION_MODELS.read_bytes()),
               "day_only_label_flag":DAY_ONLY,
-              "lighting_inputs":{name:sha(data) for name,data in lighting.values()}}
+              "lighting_inputs":lighting_hashes}
     # The reviewed recipe and immutable inputs own this cache. A changed source,
     # missing output or modified byte always returns to generation/review below.
-    if not review and MANIFEST.exists() and (OUTPUT/"metrics.json").is_file():
-        record=json.loads(MANIFEST.read_text())
-        if all(record.get(key)==value for key,value in identity.items()):
+    if not review and frozen is not None and (OUTPUT/"metrics.json").is_file():
+        if all(frozen.get(key)==value for key,value in identity.items()):
             cached={}
-            for name,row in record["files"].items():
+            for name,row in frozen["files"].items():
                 path=OUTPUT/name
                 if path.is_symlink() or not path.is_file():
                     break
@@ -643,6 +701,12 @@ def prepare(source_root, review=False):
             role="cityblend"
         for stem in ("PuertoRico","PuertoRico_refl"):
             outputs[ISLAND+stem+"_"+role+"_"+suffix+".col"]=colours
+    if adopted_cols is not None:
+        for col_name,col_bytes in adopted_cols.items():
+            existing=outputs.get(col_name)
+            if existing is not None and existing != col_bytes:
+                raise ValueError(f"Puerto Rico lighting mismatch against delivered output: {col_name}")
+            outputs.setdefault(col_name,col_bytes)
     files={}
     for name,data in outputs.items():
         target=OUTPUT/name

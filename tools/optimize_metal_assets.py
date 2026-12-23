@@ -74,6 +74,11 @@ def collect_protected_paths() -> set[str]:
         for name in json.loads(gm_layout.read_text()).get("files", {}):
             add(name)
 
+    gm_variants = ROOT / "src/gameplay/variants.json"
+    if gm_variants.is_file():
+        for name in json.loads(gm_variants.read_text()).get("files", {}):
+            add(name)
+
     ss_inventory = ROOT / "src/assets/islands/seamless-sea/manifest.json"
     if ss_inventory.is_file():
         ss = json.loads(ss_inventory.read_text())
@@ -120,6 +125,14 @@ def collect_protected_paths() -> set[str]:
         for name in pr.get("inputs", {}):
             add(name)
         for name in pr.get("protected", {}):
+            add(name)
+
+    pr_manifest = ROOT / "src/assets/islands/puerto-rico/manifest.json"
+    if pr_manifest.is_file():
+        prm = json.loads(pr_manifest.read_text())
+        for name in prm.get("lighting_inputs", {}):
+            add(name)
+        for name in prm.get("files", {}):
             add(name)
 
     boat = ROOT / "src/assets/port-rowboat/manifest.json"

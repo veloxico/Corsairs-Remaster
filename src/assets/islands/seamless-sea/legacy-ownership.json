@@ -1,11 +1,11 @@
 {
   "version": 1,
   "dependencies": {
-    "tools/prepare_legacy_sea_geometry.py": "996c558440dab492235c11ae22b6278a31420346746f5b1826d6ab4715112820",
+    "tools/prepare_legacy_sea_geometry.py": "fcde30e469920d411f0510ea6d5e43e801f4a14aa8c846232a459627a6bca373",
     "tools/prepare_seamless_sea_assets.py": "08f9ed580f7e4afdf1658d527cc8854ec9ba157478c6e691ed449f57ee2c0e88",
     "src/assets/islands/seamless-sea/recipe.json": "e583c1c4efa4d02928fd04cf8f96b8eae63612136d63d022ab9ca725354c7530",
     "src/assets/islands/seamless-sea/manifest.json": "a2e6bedc8b65dab1c01cb74986135d44746d2bfb993020b11236cd8cde3b26ec",
-    "tools/prepare_puerto_rico_city.py": "6e327ac0122a6ce96596bc6567ac509f2326440bd470936d7d74f83a96fc0c50",
+    "tools/prepare_puerto_rico_city.py": "497179620aae7e18a3e2ebcb0ef0885d4dfc9f718fa04e3947c45af724e432a1",
     "tools/patch_metal_portobello_ground.py": "a3726cac177a54c3372737f010720596ef2bec168e9195d9b745e829fa32f6f4"
   },
   "files": {
@@ -1440,7 +1440,5 @@
     "reflection": 232532,
     "child:seabed": 2622
   },
-  "preparation_seconds": 6.303008332848549,
-  "peak_rss_bytes": 504053760,
   "policy": "Independent native ownership; retained authored children; original bounds/VB/COL/BSP owner retained"
 }

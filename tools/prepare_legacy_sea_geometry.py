@@ -187,7 +187,7 @@ def prepare(root):
     data=projection_ini(models,origins,provider_paths);atomic_write(OUTPUT/INI,data);files[INI]={'sha256':digest(data),'bytes':len(data)}
     if dependency_hashes()!=dependencies:raise ValueError('Legacy geometry sources changed during preparation')
     result={'version':1,'dependencies':dependencies,'files':files,'models':models,'source_files':originals,'legacy_instances':groups,'variants':variants,'origins':origins,'provider_paths':provider_paths,'native_origin_serialization_error_metres':pose_errors,
-            'removed_faces':totals,'preparation_seconds':time.monotonic()-started,'peak_rss_bytes':resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+            'removed_faces':totals,
             'policy':'Recipe-owned providers at standard legacy poses only; independent coasts protected; original bounds/VB/COL/node/BSP IDs retained; no atlas activation'}
     atomic_write(MANIFEST,(json.dumps(result,indent=2)+'\n').encode());return result
 
@@ -225,20 +225,21 @@ def prepare_independent(root):
     data=projection_ini(models,origins,provider_paths);atomic_write(OUTPUT/INI,data);files[INI]={'sha256':digest(data),'bytes':len(data)}
     if dependency_hashes()!=dependencies:raise ValueError('Legacy geometry sources changed during preparation')
     result={'version':1,'dependencies':dependencies,'files':files,'models':models,'source_files':originals,'origins':origins,'provider_paths':provider_paths,
-        'removed_faces':dict(totals),'preparation_seconds':time.monotonic()-started,'peak_rss_bytes':resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+        'removed_faces':dict(totals),
         'policy':'Independent native ownership; retained authored children; original bounds/VB/COL/BSP owner retained'}
-    atomic_write(MANIFEST,(json.dumps(result,indent=2)+'\n').encode());return result
+    atomic_write(MANIFEST,(json.dumps(result,indent=2)+'\n').encode())
+    return {**result,'preparation_seconds':time.monotonic()-started,'peak_rss_bytes':resource.getrusage(resource.RUSAGE_SELF).ru_maxrss}
 
 
-def prepared():
+def prepared(source_root: Path = DEFAULT_SOURCE):
     frozen=json.loads(MANIFEST.read_bytes())
-    if frozen['dependencies']!=dependency_hashes():raise RuntimeError('Legacy geometry inputs changed; run prepare_legacy_sea_geometry.py before delivery')
+    if frozen['dependencies']!=dependency_hashes():raise RuntimeError('Legacy geometry inputs changed; run prepare_legacy_sea_geometry.py --review before delivery')
     for relative,row in frozen['models'].items():
         target=OUTPUT/row['projection']
         if target.is_file() and digest(target.read_bytes())==frozen['files'][row['projection']]['sha256']:continue
-        entry={'path':relative,'sha256':row['source_sha256']};data=raw_source(DEFAULT_SOURCE,entry).read_bytes();content,_=projected_bytes(data,indices([{'face_ranges':row['keep']}]))
+        entry={'path':relative,'sha256':row['source_sha256']};data=raw_source(source_root,entry).read_bytes();content,_=projected_bytes(data,indices([{'face_ranges':row['keep']}]))
         if digest(content)!=frozen['files'][row['projection']]['sha256']:raise RuntimeError('Legacy geometry projection changed: '+relative)
-        atomic_write(target,content)
+        ensure_space(len(content),OUTPUT);atomic_write(target,content)
     ini=projection_ini(frozen['models'],frozen['origins'],frozen['provider_paths'])
     if digest(ini)!=frozen['files'][INI]['sha256']:raise RuntimeError('Legacy geometry admission metadata changed')
     if not (OUTPUT/INI).is_file() or (OUTPUT/INI).read_bytes()!=ini:atomic_write(OUTPUT/INI,ini)
@@ -251,5 +252,15 @@ def paths():
     return tuple(json.loads(MANIFEST.read_bytes())['files'])
 
 if __name__=='__main__':
-    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--source-root',type=Path,default=DEFAULT_SOURCE);args=parser.parse_args()
-    result=prepare_independent(args.source_root.resolve());print('Legacy sea:',len(result['models']),'projected GMs;',sum(result['removed_faces'].values()),'copied faces removed;',round(result['preparation_seconds'],3),'seconds')
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--source-root',type=Path,default=DEFAULT_SOURCE)
+    parser.add_argument('--review',action='store_true',help='Recompute and freeze legacy-ownership.json after recipe edits')
+    args=parser.parse_args()
+    source_root=args.source_root.resolve()
+    if not args.review and MANIFEST.is_file():
+        t0=time.monotonic()
+        files=prepared(source_root)
+        print('Legacy sea:',len(files),'verified outputs in',round(time.monotonic()-t0,3),'seconds')
+    else:
+        result=prepare_independent(source_root)
+        print('Legacy sea:',len(result['models']),'projected GMs;',sum(result['removed_faces'].values()),'copied faces removed;',round(result['preparation_seconds'],3),'seconds')
