@@ -1417,7 +1417,7 @@ void LAi_Explosion(ref chr, int damage)
 	float x, y, z;						
 	GetCharacterPos(chr, &x, &y, &z);
 	CreateParticleSystemX("blast", x, y, z, x, y, z, 0);	
-	CreateParticleSystemX("fort_fire", x, y, z, x, y, z, 5);
+	CreateParticleSystemX("FortFire", x, y, z, x, y, z, 5);
 	
 	PlayStereoSound("Sea Battles\cannon_fire_03.wav");
 	

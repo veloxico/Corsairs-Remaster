@@ -1696,6 +1696,12 @@ void QuestComplete(string sQuestName, string qname)
 			LAi_LockFightMode(pchar, false);
 			SendMessage(&pchar, "lsl", MSG_CHARACTER_EX_MSG, "SetFightWOWeapon", false);
 			sGlobalTemp = "Saved_CangGirl";
+			// Attacked before the bandits spoke: their dialog never advanced the state,
+			// and the thanks node has text and exits only for Begin_11/22/33.
+			if (pchar.GenQuest.EncGirl == "Begin_1" || pchar.GenQuest.EncGirl == "Begin_2" || pchar.GenQuest.EncGirl == "Begin_3")
+			{
+				pchar.GenQuest.EncGirl = "Begin_11";
+			}
 			sld = CharacterFromID("CangGirl");
 			sld.greeting = "Enc_RapersGirl_2";
 			sld.dialog.currentnode = "ThanksForHelp";

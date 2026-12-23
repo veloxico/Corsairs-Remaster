@@ -17,6 +17,8 @@
 	MapControlToGroup("Map_Best", "PrimaryLand");
 	CI_CreateAndSetControls( "", "MapView", CI_GetKeyCode("KEY_M"), 0, true); // Атлас карт
 	MapControlToGroup("MapView", "PrimaryLand");
+	CI_CreateAndSetControls( "", "LandMiniMap", CI_GetKeyCode("KEY_B"), 0, true); // Мини-карта локации
+	MapControlToGroup("LandMiniMap", "PrimaryLand");
 	
 	// boal Не подведем :) -->
 	ControlsInitFixedShortcuts();

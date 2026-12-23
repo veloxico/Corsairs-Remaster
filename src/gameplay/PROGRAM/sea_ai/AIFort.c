@@ -92,14 +92,20 @@ void Fort_ConfigureAmmo(ref character)
 	character.Fort.Cannons.Restoring = bSeaLoad;
 }
 
-void Fort_EnsureAmmoSupply(ref character)
+void Fort_EnsureAmmoSupply(ref character, bool restock)
 {
 	aref profiles; makearef(profiles, character.Fort.Cannons.AmmoTypes);
 	for (int i = 0; i < GetAttributesNum(profiles); i++)
 	{
 		aref profile = GetAttributeN(profiles, i);
-		if (!CheckAttribute(character, "Ship.Cargo.Goods." + profile.Name))
-			SetCharacterGoods(character, sti(GetAttributeValue(profile)), GetCargoGoods(character, GOOD_BALLS));
+		int ammoType = sti(GetAttributeValue(profile));
+		// A fresh fort login restocks balls, bombs and powder itself. Restock the
+		// other profiles (grapes, knippels, airburst, darts) as well, or they ran
+		// out for good after a few sieges. Save restores and managed forts keep
+		// their stock.
+		bool restockThis = restock && ammoType != GOOD_BALLS && ammoType != GOOD_BOMBS;
+		if (restockThis || !CheckAttribute(character, "Ship.Cargo.Goods." + profile.Name))
+			SetCharacterGoods(character, ammoType, GetCargoGoods(character, GOOD_BALLS));
 	}
 }
 
@@ -416,7 +422,7 @@ void Fort_LoginRegion(int iIslandIndex, ref targetIsland, float dx, float dz)
 				CopyAttributes(restoredCargo, &managedCargo);
 				SetCrewQuantity(rCharacter, managedCrew);
 			}
-			Fort_EnsureAmmoSupply(rCharacter);
+			Fort_EnsureAmmoSupply(rCharacter, !bSeaLoad && !managedFort);
 			// create fort blot
 			CreateEntity(&FortsBlots[iNumForts - 1], "blots");
 			SendMessage(&FortsBlots[iNumForts - 1], "lia", MSG_BLOTS_SETMODEL, &Forts[iNumForts - 1], rCharacter);
@@ -787,17 +793,12 @@ void Fort_LoadDamagedCannon()
 	float y = GetEventData();
 	float z = GetEventData();
 
-	switch (rand(1))
-	{
-		case 0:
-			CreateParticleSystem("fort_fire", x, y, z, -1.57, 0.0, 0.0, 0);
-			CreateParticleSystem("fort_smoke", x, y, z, -1.57, 0.0, 0.0, 0);
-		break;
-		case 1:
-			CreateParticleSystem("fort_fire", x, y, z, -1.57, 0.0, 0.0, 0);
-			CreateParticleSystem("fort_gray_smoke", x, y, z, -1.57, 0.0, 0.0, 0);
-		break;
-	}
+	// A silenced fort can hold a hundred wrecked guns: let every fourth burn.
+	if (rand(3) != 0) return;
+	CreateParticleSystem("FortFire", x, y, z, 0.0, 0.0, 0.0, 0);
+	if (rand(1) == 0) CreateParticleSystem("SmallSmoke", x, y, z, -1.57, 0.0, 0.0, 0);
+	else CreateParticleSystem("large_smoke", x, y, z, -1.57, 0.0, 0.0, 0);
+
 }
 
 // boal по порту найдем город и форт 15.01.05 -->

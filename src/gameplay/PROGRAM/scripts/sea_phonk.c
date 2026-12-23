@@ -263,6 +263,16 @@ void SeaPhonk_RestoreAppearance(ref character)
     SetNewModelToChar(character);
 }
 
+// Каюта и шлюпка на палубе ставят bAbordageStarted, но морская сцена (и Sea.Phonk)
+// остаётся загруженной и заморожена. Это пауза режима, а не его выключение:
+// раньше первый же кадр удалял Sea.Phonk без снимка, и после возврата из каюты
+// ракеты, лазер и гарпун не работали, хотя меню показывало «ВКЛ».
+bool SeaPhonk_IsPausedAboard()
+{
+    if (!bAbordageStarted || !bSeaActive || !IsEntity(&Sea) || IsEntity(&worldMap)) return false;
+    return CheckAttribute(&Sea, "Phonk.Active") && sti(Sea.Phonk.Active) != 0;
+}
+
 bool SeaPhonk_IsActive()
 {
     if (!bSeaActive || !IsEntity(&Sea) || IsEntity(&worldMap) || bAbordageStarted) return false;
@@ -353,6 +363,13 @@ bool SeaPhonk_Music(string requested)
 {
     if (!SeaPhonk_IsActive())
     {
+        if (SeaPhonk_IsPausedAboard())
+        {
+            // Cabin music plays; the mode resumes with its track on return.
+            SeaPhonk_StopMusic(200);
+            Sea.Phonk.PausedAboard = true;
+            return false;
+        }
         // Retire our loop before ordinary scene/death music replaces musicID.
         if (musicName == SEA_PHONK_TRACK) SeaPhonk_Reset(false);
         return false;
@@ -399,8 +416,13 @@ void SeaPhonk_Reset(bool restoreMusic)
     string previous = "";
     if (CheckAttribute(&Sea, "Phonk.ReturnMusic")) previous = Sea.Phonk.ReturnMusic;
     bool keepMode = !restoreMusic && CheckAttribute(pchar, "SeaPhonk.Active") && sti(pchar.SeaPhonk.Active) != 0;
+    // SeaPhonk_SetActive(false) zeroes pchar.SeaPhonk.Submarine, which
+    // DeleteSeaEnvironment had just snapshotted: the dive was lost on every
+    // cold sea transition (ashore and back). Keep it together with the mode.
+    bool keepSubmarine = keepMode && CheckAttribute(pchar, "SeaPhonk.Submarine") && sti(pchar.SeaPhonk.Submarine) != 0;
     if (SeaPhonk_HasUnlimitedAmmo(pchar)) SeaPhonk_SetActive(false);
     if (keepMode) pchar.SeaPhonk.Active = true;
+    if (keepSubmarine) pchar.SeaPhonk.Submarine = true;
     DeleteAttribute(&Sea, "Phonk");
     if (IsEntity(pchar) && CheckAttribute(pchar, "Ship.ReactiveFlight")) DeleteAttribute(pchar, "Ship.ReactiveFlight");
     DelEventHandler("frame", "SeaPhonk_Frame");
@@ -437,12 +459,14 @@ bool SeaPhonk_Toggle()
     if (pchar.model == "protocusto")
     {
         pchar.SeaPhonk.Active = !active;
+        if (active) pchar.SeaPhonk.Submarine = false;
         return true;
     }
     if (active)
     {
         if (bSeaActive && IsEntity(&Sea)) SeaPhonk_Reset(true);
         pchar.SeaPhonk.Active = false;
+        pchar.SeaPhonk.Submarine = false; // off ashore: the next voyage starts surfaced
         return true;
     }
     if (bSeaActive && CheckAttribute(pchar, "Ship.HP") && stf(pchar.Ship.HP) <= 0.0) return false;
@@ -583,10 +607,20 @@ void SeaPhonk_RestoreFromCharacter()
 void SeaPhonk_Frame()
 {
     if (bSeaResidentSuspended) return;
+    if (SeaPhonk_IsPausedAboard() && !LAi_IsDead(pchar))
+    {
+        Sea.Phonk.PausedAboard = true;
+        return;
+    }
     if (!SeaPhonk_IsActive() || LAi_IsDead(pchar))
     {
         SeaPhonk_Reset(false);
         return;
+    }
+    if (CheckAttribute(&Sea, "Phonk.PausedAboard"))
+    {
+        DeleteAttribute(&Sea, "Phonk.PausedAboard");
+        SeaPhonk_Music(SEA_PHONK_TRACK);
     }
     if (bSeaReloadStarted || !CheckAttribute(pchar, "Ship.HP")) return;
     // The core supplies scaled game seconds: paused menus advance neither hull

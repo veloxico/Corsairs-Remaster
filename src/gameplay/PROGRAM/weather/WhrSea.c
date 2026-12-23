@@ -352,6 +352,11 @@ if (sPreset == "strong_breeze_land" && CheckAttribute(&WeatherParams, "Storm") &
 	Sea.Sea2.FoamUV = Whr_GetFloat(aSea2, "FoamUV");
 	Sea.Sea2.FoamTexDisturb = Whr_GetFloat(aSea2, "FoamTexDisturb");
 
+	// Палубы абордажа стоят низко над водой (тартана 0.8): даже в шторм волна не должна их заливать.
+	if (sceneLocation != -1 && !bCabinStarted && CheckAttribute(&Locations[sceneLocation], "filespath.models"))
+	{
+		if (findsubstr(Locations[sceneLocation].filespath.models, "decks" , 0) != -1) fMaxSeaHeight = 0.5;
+	}
 	Sea.MaxSeaHeight = fMaxSeaHeight;
     WhrBindNativeSeaProfiles();
     WhrUpdateNativeSeaCap();

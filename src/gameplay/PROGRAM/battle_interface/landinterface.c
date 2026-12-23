@@ -96,6 +96,7 @@ void StartBattleLandInterface()
 	
 	Event("evntBLI_Update");
 	Event("evntFindDialogChar");
+	LMM_Start();
 }
 
 ref BLI_CheckCommand()
@@ -345,6 +346,7 @@ void EndBattleLandInterface()
 	DelEventHandler("evntPerkAgainUsable","BLI_RefreshCommandMenu");
 	DelEventHandler("Control Activation","LI_ProcessControlPress");
 
+	LMM_End();
 	Log_SetActiveAction("Nothing");
 }
 
@@ -1298,3 +1300,103 @@ void SetCharacterIconData(int chrindex, aref arData)
 	//arData.charge = LAi_GetCharacterRelCharge(chref);
 	//arData.poison = LAi_IsPoison(chref);
 }
+
+// --> мини-карта локации (снизу слева): режимы 0 скрыта, 1 вокруг героя, 2 вся локация
+object objLandMiniMap;
+
+void LMM_Start()
+{
+	LMM_End();
+	if (!CheckAttribute(&InterfaceStates, "MiniMapMode")) InterfaceStates.MiniMapMode = 1;
+	int locIndex = FindLocation(pchar.location);
+	if (locIndex < 0) return;
+	CreateEntity(&objLandMiniMap, "LocationMiniMap");
+	if (!IsEntity(&objLandMiniMap)) return;
+	LayerAddObject(REALIZE, &objLandMiniMap, -1);
+	LMM_SetMarkers(&Locations[locIndex]);
+	SendMessage(&objLandMiniMap, "sl", "mode", sti(InterfaceStates.MiniMapMode));
+	SetEventHandler(EVENT_DIALOG_START, "LMM_Hide", 0);
+	SetEventHandler(EVENT_DIALOG_EXIT, "LMM_Show", 0);
+	if (dialogRun) LMM_Hide();
+}
+
+void LMM_End()
+{
+	DelEventHandler(EVENT_DIALOG_START, "LMM_Hide");
+	DelEventHandler(EVENT_DIALOG_EXIT, "LMM_Show");
+	if (IsEntity(&objLandMiniMap)) DeleteClass(&objLandMiniMap);
+	DeleteAttribute(&objLandMiniMap, "markers");
+}
+
+void LMM_Hide()
+{
+	if (IsEntity(&objLandMiniMap)) SendMessage(&objLandMiniMap, "sl", "show", 0);
+}
+
+void LMM_Show()
+{
+	if (IsEntity(&objLandMiniMap)) SendMessage(&objLandMiniMap, "sl", "show", 1);
+}
+
+void LMM_CycleMode()
+{
+	int mode = 1;
+	if (CheckAttribute(&InterfaceStates, "MiniMapMode")) mode = sti(InterfaceStates.MiniMapMode);
+	mode = mode + 1;
+	if (mode > 2) mode = 0;
+	InterfaceStates.MiniMapMode = mode;
+	if (IsEntity(&objLandMiniMap)) SendMessage(&objLandMiniMap, "sl", "mode", mode);
+}
+
+// Подписанные входы локации (таверна, магазин, верфь, выходы в порт и джунгли...)
+void LMM_SetMarkers(ref loc)
+{
+	aref reloads, rld, mark;
+	string locator, label, text, key;
+	float x, z, dx, dz;
+	int i, j, n, count;
+	bool duplicate;
+
+	DeleteAttribute(&objLandMiniMap, "markers");
+	count = 0;
+	if (CheckAttribute(loc, "reload") && CheckAttribute(loc, "locators.reload"))
+	{
+		int lngFile = LanguageOpenFile("LocLables.txt");
+		makearef(reloads, loc.reload);
+		n = GetAttributesNum(reloads);
+		for (i = 0; i < n; i++)
+		{
+			rld = GetAttributeN(reloads, i);
+			if (!CheckAttribute(rld, "name") || !CheckAttribute(rld, "label")) continue;
+			locator = rld.name;
+			label = rld.label;
+			// обычные жилые дома только загромождают карту
+			if (label == "" || label == "House") continue;
+			if (!CheckAttribute(loc, "locators.reload." + locator)) continue;
+			text = LanguageConvertString(lngFile, label);
+			// у некоторых меток перевод пустой: берём название локации, куда ведёт вход
+			if (text == "" && CheckAttribute(rld, "go")) text = LanguageConvertString(lngFile, rld.go);
+			if (text == "") text = label;
+			x = stf(loc.locators.reload.(locator).x);
+			z = stf(loc.locators.reload.(locator).z);
+			duplicate = false;
+			for (j = 0; j < count; j++)
+			{
+				key = "m" + j;
+				makearef(mark, objLandMiniMap.markers.(key));
+				dx = stf(mark.x) - x;
+				dz = stf(mark.z) - z;
+				if (mark.text == text && dx*dx + dz*dz < 900.0) duplicate = true;
+			}
+			if (duplicate) continue;
+			key = "m" + count;
+			objLandMiniMap.markers.(key).x = x;
+			objLandMiniMap.markers.(key).z = z;
+			objLandMiniMap.markers.(key).text = text;
+			count++;
+		}
+		LanguageCloseFile(lngFile);
+	}
+	SendMessage(&objLandMiniMap, "s", "markers");
+}
+// <-- мини-карта

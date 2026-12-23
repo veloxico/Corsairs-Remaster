@@ -1304,6 +1304,7 @@ float Ship_MastDamage()
 	float z = GetEventData();
 	float fDamage = GetEventData();
 	aref rCharacter = GetEventData();
+	float fMastDamageBefore = fDamage;
 	
 	if(LAi_IsImmortal(rCharacter)) return 0.0;
 
@@ -1353,8 +1354,10 @@ float Ship_MastDamage()
 
 	fDamage = Clampf(fDamage);
 
-	// if mast fall - play sound
-	if (fDamage >= 3.0)
+	// if mast fall - play sound. The damage is clamped to 0..1 above and the
+	// engine drops the mast at 1.0 (SHIP::MastFall), so the old ">= 3.0" test
+	// could never pass. Fire once, on the hit that actually breaks the mast.
+	if (fDamage >= 1.0 && fMastDamageBefore < 1.0)
 	{
 		Play3DSound("mast_fall", x, y, z);
 		rCharacter.ship.sp = CalculateShipSP(rCharacter);  // рефрешим паруса от модели
@@ -1498,11 +1501,11 @@ bool Ship_CanRepeatFire()
 void Ship_StartLoad()
 {
 	aref rCharacter = GetEventData();
+	aref refBaseShip = GetEventData();
 	if(rCharacter.id != "0" && sti(rCharacter.ship.type) != SHIP_NOTUSED)
 	{
-		ref refBaseShip;
-		int nShipType = GetCharacterShipType(rCharacter);
-		refBaseShip = GetRealShip(nShipType);
+		// Use the ship being mounted, not the captain's current type: they
+		// differ while a changed ship is being restored.
 		SetTextureForShip(refBaseShip, rCharacter);
 	}
 }
@@ -1944,6 +1947,11 @@ void Ship_MarkSurrender(ref character)
 
 bool Ship_SurrenderHit(ref character, int attacker, int launchEpoch)
 {
+	// Only the player's own fire breaks a surrender. AI companions never target a
+	// surrendered (neutral) hull, so their hits on it are stray grape/airburst/bomb
+	// splash aimed at a neighbouring enemy; counting them turned the ship hostile
+	// again and cost the player morale and reputation for something they did not do.
+	if (attacker != GetMainCharacterIndex()) return false;
 	if (attacker < 0 || attacker >= TOTAL_CHARACTERS || !IsCompanion(GetCharacter(attacker))) return false;
 	if (LAi_IsDead(character) || LAi_IsImmortal(character) || SeaPhonk_ProtectsShip(character) || CheckAttribute(character, "Coastal_Captain") ||
 		CheckAttribute(character, "ShipEnemyDisable") || CheckAttribute(character, "DontRansackCaptain") ||
@@ -2236,9 +2244,17 @@ void Ship_CheckSituation()
 	bool bIsCompanion = IsCompanion(rCharacter);
 	int iNewBallType = sti(rCharacter.Ship.Cannons.Charge.Type);
 	int iShipCannonsNum = GetCannonsNum(rCharacter);
+	bool fleetOwnsCharge = !bIsCompanion && CheckAttribute(rCharacter, "Tmp.FleetChargeOwner");
 	if (bIsCompanion)
 	{
 		iNewBallType = Ship_SelectCompanionCharge(rCharacter, fMinEnemyDistance);
+	}
+	else if (fleetOwnsCharge)
+	{
+		// WdmFleetSeaCheckSituation chose this ship's charge on the previous pass
+		// and will choose again below. Two pickers disagreeing reloaded every gun
+		// each tick, so traffic warships never fired in mid/long range bands.
+		DeleteAttribute(rCharacter, "Tmp.FleetChargeOwner");
 	}
 	else
 	{
@@ -2353,7 +2369,11 @@ void Ship_CheckSituation()
     {
         string sGroupID = Ship_GetGroupID(rCharacter);
 		if (CheckAttribute(rCharacter, "trafficFleetID"))
-			iNewBallType = Ship_SelectCompanionCharge(rCharacter, fMinEnemyDistance);
+		{
+			// This picker reloads too; it must not undo the fleet picker either.
+			if (fleetOwnsCharge) iNewBallType = sti(rCharacter.Ship.Cannons.Charge.Type);
+			else iNewBallType = Ship_SelectCompanionCharge(rCharacter, fMinEnemyDistance);
+		}
 		if (WdmFleetSeaCheckSituation(rCharacter)) return;
         
 		if (CheckAttribute(rCharacter, "SeaAI.Task.Target"))
@@ -2916,7 +2936,11 @@ void Ship_BranderDetonate()
 		float fLen = stf(rOtherBaseShip.Class) * fDamageMultiply * (1.0 / sqrt(x * x + z * z));
 		SendMessage(&arShipObjects[i], "llffffff", MSG_SHIP_ADD_MOVE_IMPULSE, false, x * fLen, 0.0, z * fLen, 0.0, 0.0, 0.0);
 	}
-	Ship_Detonate(rCharacter, true, true);
+	// A critical hit can sink the ship and also queue this powder detonation
+	// (Ship_SetExplosion, 800 ms later). ShipDeadWithPresentation marks the hull
+	// with Ship.Sink; a second ShipDead overwrote the real killer with KILL_BY_SPY/-1
+	// and repeated the death log, SHIP_DEAD, crime records and game over.
+	Ship_Detonate(rCharacter, true, !CheckAttribute(rCharacter, "Ship.Sink"));
 }
 
 float Ship_GetDistance2D(ref rCharacter1, ref rCharacter2)
@@ -3049,7 +3073,7 @@ void Ship_SailDamage()
 	z = GetEventData();
 	int iBallOwner = GetEventData();
 
-	string sSound;
+	string sSound = "ball2sail"; // any charge without its own sound (darts)
 	int	iBallType = sti(AIBalls.CurrentBallType);
 	switch (iBallType)
 	{
@@ -4532,6 +4556,13 @@ void Ship_CheckMainCharacter()
 		if (!Character_IsAbordageEnable(rShipCharacter)) 
 		{ 
 			continue; 
+		}
+		// AIAbordage refuses a second boarding of the same hull ("abordage_twice").
+		// Released captains keep "Surrendered" on a friendly ship, which made the
+		// Board command light up next to it only to show the refusal on click.
+		if (CheckAttribute(rShipCharacter, "abordage_twice"))
+		{
+			continue;
 		}
 
 		float fAng = stf(aShip.d_ay);						// it's dot.ay between ships

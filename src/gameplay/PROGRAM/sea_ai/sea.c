@@ -4032,11 +4032,22 @@ bool WdmFleetSeaCheckSituation(ref captain)
 	{
 		ref foeChr = &Characters[enemyIndex];
 		float foeDist = Ship_GetDistance2D(captain, foeChr);
+		ref foeCannon = GetCannonByType(sti(captain.Ship.Cannons.Type));
+		float foeRange = 550.0;
+		if (CheckAttribute(foeCannon, "FireRange")) foeRange = stf(foeCannon.FireRange);
 		float foeSP = 100.0;
 		if (CheckAttribute(foeChr, "Ship.SP")) foeSP = stf(foeChr.Ship.SP);
 		bool foeFleeing = CheckAttribute(foeChr, "SeaAI.Task") && sti(foeChr.SeaAI.Task) == AITASK_RUNAWAY;
 		int desiredCharge = -1;
-		if ((escortScreensConvoy || foeFleeing) && foeDist >= 180.0 && foeDist <= 640.0 && foeSP > 32.0 &&
+		// Loaded darts stay until 0.9 of the range, as in the ordinary picker: a
+		// pair hovering at the limit must not reload on every crossing.
+		float dartRange = foeRange;
+		if (CheckAttribute(captain, "Ship.Cannons.Charge.Type") && sti(captain.Ship.Cannons.Charge.Type) == GOOD_DARTS) dartRange = foeRange * 0.9;
+		if (foeDist > dartRange && GetCargoGoods(captain, GOOD_DARTS) >= minCharge)
+		{
+			desiredCharge = GOOD_DARTS;
+		}
+		if (desiredCharge < 0 && (escortScreensConvoy || foeFleeing) && foeDist >= 180.0 && foeDist <= 640.0 && foeSP > 32.0 &&
 			GetCargoGoods(captain, GOOD_KNIPPELS) >= minCharge)
 		{
 			desiredCharge = GOOD_KNIPPELS;
@@ -4054,6 +4065,10 @@ bool WdmFleetSeaCheckSituation(ref captain)
 		{
 			desiredCharge = GOOD_BALLS;
 		}
+		// This picker owns the charge only when it found one: Ship_CheckSituation then
+		// skips its pickers for one pass so they cannot reload against each other.
+		// Otherwise they must run, or a ship keeps an ammunition type it ran out of.
+		if (desiredCharge >= 0) captain.Tmp.FleetChargeOwner = true;
 		if (desiredCharge >= 0 && (!CheckAttribute(captain, "Ship.Cannons.Charge.Type") ||
 			sti(captain.Ship.Cannons.Charge.Type) != desiredCharge))
 		{

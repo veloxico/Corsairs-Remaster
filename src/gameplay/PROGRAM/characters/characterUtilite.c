@@ -3774,6 +3774,7 @@ int Treasurer_TradeShip(ref captain, ref store, bool sellExcess)
         if (current >= target) continue;
         if (tradeType == TRADE_TYPE_CANNONS) continue;
         if (tradeType == TRADE_TYPE_CONTRABAND && !CheckAttribute(captain, "TransferGoods.BuyContraband")) continue;
+        if (!Store_CanBuyGoods(store, index)) continue; // same gate as the shop screen
         int beforeBuy = sti(pchar.Money);
         int bought = Store_TradePlayerShip(captain, store, index, target - current, true,
             Treasurer_Setting("ReserveGold", 0, 0, 100000000));

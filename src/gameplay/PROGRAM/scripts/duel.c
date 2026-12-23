@@ -199,11 +199,25 @@ void Duel_Fight_Right_Now(string qName)
 }
 
 //убили противника
+// Для драки толпой офицерам ставится тип warrior; без возврата типа они после
+// победы бродят сами по себе и больше не ходят за ГГ.
+void Duel_RestoreOfficers()
+{
+	for (int i = 1; i < 4; i++)
+	{
+		int idx = GetOfficersIndex(pchar, i);
+		if (idx == -1) continue;
+		if (!CheckAttribute(&Characters[idx], "chr_ai.type")) continue;
+		if (Characters[idx].chr_ai.type == LAI_TYPE_WARRIOR) LAi_SetOfficerType(&Characters[idx]);
+	}
+}
+
 void Duel_Kill_Enemy()
 {
 	ref sld;
 	string sGroup = GetEventData();
 	if (sGroup != PChar.questTemp.Duel.Enemy.GrpId) return;
+	Duel_RestoreOfficers();
 
     DelEventHandler("LAi_event_GroupKill", "Duel_Kill_Enemy");
 	//репутация в плюс

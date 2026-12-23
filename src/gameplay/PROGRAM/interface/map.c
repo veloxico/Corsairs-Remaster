@@ -35,8 +35,10 @@ void InitInterface(string iniName)
 
 void ProcessCancelExit()
 {
-	if(isSkipable == true && GetSelectable("B_CANCEL"))
+	// B_CANCEL already accounts for a won escape roll; Esc must agree with it.
+	if(GetSelectable("B_CANCEL"))
 	{
+		if (CheckAttribute(pchar, "eshipIndex")) pchar.SkipEshipIndex = pchar.eshipIndex;
 		IDoExit(RC_INTERFACE_MAP_EXIT);
 	}
 	else

@@ -682,7 +682,10 @@ bool LoadLocation(ref loc)
 	}
 
 	// Save/load used to lose the group-completion callback for the jungle-girl encounter.
-	if (CheckAttribute(Pchar, "GenQuest.EncGirl.LocIdx") && sti(Pchar.GenQuest.EncGirl.LocIdx) == sti(loc.index))
+	// Only while the rescue is unfinished ("Begin_*"): LocIdx outlives it, and the
+	// thanks node has no text or exit for the later escort/close states.
+	if (CheckAttribute(Pchar, "GenQuest.EncGirl.LocIdx") && sti(Pchar.GenQuest.EncGirl.LocIdx) == sti(loc.index) &&
+		findsubstr(Pchar.GenQuest.EncGirl, "Begin_", 0) == 0)
 	{
 		if (!LAi_IsCharacterControl(Pchar)) LAi_SetPlayerType(Pchar);
 		LAi_LockFightMode(Pchar, false);

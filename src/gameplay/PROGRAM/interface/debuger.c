@@ -1113,6 +1113,7 @@ bool DebugMenu_Enabled(string action)
 		case "WHIRLPOOL": return seaEffects && !GreatRecipe_Locked(); break;
 		case "AUTOPILOT_TRADE": return seaEffects || IsEntity(&worldMap); break;
 		case "AUTOPILOT_HUNT": return seaEffects || IsEntity(&worldMap); break;
+		case "BOARDING_OPEN": return LAi_IsBoardingProcess(); break;
 	}
 	return true;
 }
@@ -1561,6 +1562,7 @@ void CalculateInfoData()
 	DebugMenu_Add(0,"B_F14","Дробовик");
 	DebugMenu_Add(0,"ENEMY_ALL","Враг всем");
 	DebugMenu_Add(0,"INVISIBLE_AI","Невидимка для ИИ");
+	DebugMenu_Add(0,"BOARDING_OPEN","Абордаж: открыть путь дальше");
 
 	// 1: Погода и море
 	DebugMenu_Add(1,"TSUNAMI_START","Цунами");
@@ -1684,6 +1686,10 @@ void DebugMenu_ExecuteAction(string nodName)
 		case "INSTANT_CANNON_RELOAD": DebugMenu_ToggleCheat("InstantCannonReload",true); break;
 		case "UNLIMITED_AMMO": DebugMenu_ToggleCheat("UnlimitedAmmo",true); break;
 		case "ALL_PERKS": DebugMenu_GivePerks(); break;
+		case "BOARDING_OPEN":
+			SetFormatedText("DEBUGER_INFO", Boarding_DebugOpenPath());
+			Statistic_AddValue(pchar,"Cheats.BoardingOpen",1);
+		break;
 		case "HEAL":
 			LAi_UseAtidoteBottle(pchar);
 			LAi_SetCurHPMax(pchar);

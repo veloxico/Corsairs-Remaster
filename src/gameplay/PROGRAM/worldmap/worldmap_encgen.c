@@ -1303,6 +1303,8 @@ void WdmTrafficFillRequest(int requested)
 		{
 			aref fleet = GetAttributeN(traffic, i);
 			if (!WdmTrafficIsOrdinary(fleet)) continue;
+			// Moored harbour ships never retire; they are not sailing patrols.
+			if (CheckAttribute(fleet, "trafficHarbour")) continue;
 			population[sti(fleet.trafficRole)]++;
 			ordinary++;
 		}
@@ -10761,6 +10763,21 @@ int WdmRecoveryQuote(aref goods, int basePrice, float tradeModify, float skillMo
 	return quote;
 }
 
+// Airburst and darts are contraband for the player in most towns, but a town
+// still arms its own fort from that stock. The quantity read creates a missing row.
+int WdmRecoveryFortAmmo(ref store, int good)
+{
+	if (good != GOOD_AIRBURST && good != GOOD_DARTS) return WdmRecoveryAvailable(store, good);
+	int quantity = GetStoreGoodsQuantity(store, good);
+	string name = Goods[good].name;
+	if (!CheckAttribute(store, "Goods." + name + ".Norm")) return 0;
+	if (CheckAttribute(store, "Goods." + name + ".NotUsed") && sti(store.Goods.(name).NotUsed)) return 0;
+	int reserve = makeint(stf(store.Goods.(name).Norm) * 0.25);
+	if (reserve < 1) reserve = 1;
+	if (quantity <= reserve) return 0;
+	return quantity - reserve;
+}
+
 int WdmRecoveryAvailable(ref store, int good)
 {
 	if (!WdmTrafficStoreGood(store, good)) return 0;
@@ -10836,14 +10853,17 @@ void WdmRecoveryFortDay(int colony, ref store, int offset)
 	}
 	fort.Fort.Cannons.Destroyed = destroyed; fort.Fort.Cannons.Hit = hit;
 	fort.Ship.HP = (installed - destroyed) * 100;
-	int ammunition[3]; ammunition[0] = GOOD_BALLS; ammunition[1] = GOOD_BOMBS; ammunition[2] = GOOD_POWDER;
-	for (int item = 0; item < 3; item++)
+	// Managed forts skip the login restock, so every charge recovers here from
+	// the town's finite stock.
+	int ammunition[7]; ammunition[0] = GOOD_BALLS; ammunition[1] = GOOD_BOMBS; ammunition[2] = GOOD_POWDER;
+	ammunition[3] = GOOD_GRAPES; ammunition[4] = GOOD_KNIPPELS; ammunition[5] = GOOD_AIRBURST; ammunition[6] = GOOD_DARTS;
+	for (int item = 0; item < 7; item++)
 	{
 		int good = ammunition[item];
 		int needed = installed * 6 - GetCargoGoods(fort, good);
 		int dailyAmmo = makeint(installed * 6.0 / period + 0.99);
 		if (needed > dailyAmmo) needed = dailyAmmo;
-		int stock = WdmRecoveryAvailable(store, good); if (needed > stock) needed = stock;
+		int stock = WdmRecoveryFortAmmo(store, good); if (needed > stock) needed = stock;
 		int room = GetCharacterFreeSpace(fort, good); if (needed > room) needed = room;
 		// AddCharacterGoods distributes through companions. A fort's own hold is
 		// the destination; validate its space before the exact direct transfer.

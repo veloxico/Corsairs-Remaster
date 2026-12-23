@@ -1342,6 +1342,10 @@ void ProcessControls()
 			if(CheckCharacterItem(PChar, "Map_Best") || bBettaTestMode) LaunchBestMapScreen();
 		break;
 
+		case "LandMiniMap":
+			LMM_CycleMode();
+		break;
+
 		// --> ugeen
 		case "MapView":
 			bOk = bSeaActive && !bAbordageStarted;

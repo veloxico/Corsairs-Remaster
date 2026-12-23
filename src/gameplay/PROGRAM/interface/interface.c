@@ -1230,6 +1230,9 @@ void ReloadAfterFortCapture()
 		*/
 		Go2LocationAfterAbordage();
 		pchar.location.from_sea = sToLocation;
+		// The fleet now lies at the captured town's quay: move its berth too,
+		// or the harbour embark check still points at the previous port.
+		WdmHarbourBindBerth(FindLocation(sToLocation));
 		// boal -->
 		if (true)//!ExitToSea)
 	    {

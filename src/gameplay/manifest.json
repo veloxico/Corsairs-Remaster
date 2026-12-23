@@ -1252,6 +1252,18 @@
       "legacy": [
         "c7a0d189ba5c76c62b6a459aaf4356eddea4d8a729c8112f514cbf63b60b8783"
       ]
+    },
+    "PROGRAM/dialogs/russian/Quest/HolLineNpc_1.c": {
+      "encoding": "utf-8",
+      "legacy": [
+        "a003816832a67acc0bf0ad0726b2eeb2a94ca7c42f6fc689967d07c460696bbb"
+      ]
+    },
+    "PROGRAM/dialogs/russian/Enc_OfficerMush.c": {
+      "encoding": "utf-8",
+      "legacy": [
+        "0512802ba0c2288d55d808634d327e712cc3bf6d1e6a4c2d1b7d469b81ed1aac"
+      ]
     }
   }
 }

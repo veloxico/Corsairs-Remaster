@@ -126,12 +126,17 @@ string Custody_FindReleaseShore(string city)
 {
 	string areal = GetArealByCityName(city);
 	if (areal == "") return "";
+	return Custody_FindShore(areal, true);
+}
+
+string Custody_FindShore(string areal, bool onlyFree)
+{
 	for (int i = 0; i < nLocationsNum; i++)
 	{
 		if (!CheckAttribute(&Locations[i], "type")) continue;
 		if (Locations[i].type != "seashore") continue;
 		if (GiveArealByLocation(&Locations[i]) != areal) continue;
-		if (!isLocationFreeForQuests(Locations[i].id)) continue;
+		if (onlyFree && !isLocationFreeForQuests(Locations[i].id)) continue;
 		if (Custody_GetShoreBoatLocator(Locations[i].id) == "") continue;
 		return Locations[i].id;
 	}
@@ -624,23 +629,26 @@ void Custody_Release()
 	locator = Locations[jailIndex].reload.l1.emerge;
 	if (GetNationRelation(nation, GetBaseHeroNation()) == RELATION_ENEMY)
 	{
-		if (!CheckAttribute(pchar, "Custody.ReleaseShore"))
+		// War can start during the sentence, after the arrest skipped reserving a
+		// shore. An empty result must not be remembered, and a served sentence must
+		// end even when a quest occupies every shore: take an occupied one, then
+		// fall back to the jail's own exit.
+		string releaseShore = "";
+		string releaseLocator = "";
+		if (CheckAttribute(pchar, "Custody.ReleaseShore")) releaseShore = pchar.Custody.ReleaseShore;
+		if (CheckAttribute(pchar, "Custody.ReleaseLocator")) releaseLocator = pchar.Custody.ReleaseLocator;
+		if (releaseShore == "" || releaseLocator == "")
 		{
-			pchar.Custody.ReleaseShore = Custody_FindReleaseShore(pchar.Custody.City);
-			pchar.Custody.ReleaseLocator = Custody_GetShoreBoatLocator(pchar.Custody.ReleaseShore);
+			releaseShore = Custody_FindReleaseShore(pchar.Custody.City);
+			if (releaseShore == "") releaseShore = Custody_FindShore(GetArealByCityName(pchar.Custody.City), false);
+			releaseLocator = "";
+			if (releaseShore != "") releaseLocator = Custody_GetShoreBoatLocator(releaseShore);
 		}
-		else
+		if (releaseShore != "" && releaseLocator != "")
 		{
-			if (!CheckAttribute(pchar, "Custody.ReleaseLocator"))
-			{
-				pchar.Custody.ReleaseShore = Custody_FindReleaseShore(pchar.Custody.City);
-				pchar.Custody.ReleaseLocator = Custody_GetShoreBoatLocator(pchar.Custody.ReleaseShore);
-			}
+			destination = releaseShore;
+			locator = releaseLocator;
 		}
-		if (pchar.Custody.ReleaseShore == "") return;
-		if (pchar.Custody.ReleaseLocator == "") return;
-		destination = pchar.Custody.ReleaseShore;
-		locator = pchar.Custody.ReleaseLocator;
 	}
 	else
 	{

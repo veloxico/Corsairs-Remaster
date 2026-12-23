@@ -15,6 +15,21 @@
 //Blade parameters
 //--------------------------------------------------------------------------------
 
+// Голые руки: нет сабли или экипирован "unarmed". Мушкетёры тоже ходят без сабли
+// (или с "unarmed"), но движок оставляет им удар прикладом, а не кулачный бой
+// (UsesUnarmedCombat в character.cpp). Крабы бьют клешнями своими анимациями.
+// Для урона, пробития блока и уклонения их нельзя считать безоружными.
+bool LAi_FightIsBareHanded(aref chr, string blade)
+{
+	if (blade != "" && blade != "unarmed") return false;
+	if (CheckAttribute(chr, "model.animation"))
+	{
+		if (findsubstr(chr.model.animation, "mushketer", 0) == 0) return false;
+		if (findsubstr(chr.model.animation, "crab", 0) == 0) return false;
+	}
+	return true;
+}
+
 //Расчитать повреждение для персонажа
 float LAi_CalcDamageForBlade(aref attack, aref enemy, string attackType, bool isBlocked)
 {
@@ -27,7 +42,7 @@ float LAi_CalcDamageForBlade(aref attack, aref enemy, string attackType, bool is
 	//Расчитываем повреждение от сабли
 	string curBlade = "";
 	if(CheckAttribute(attack, "equip.blade")) curBlade = attack.equip.blade;
-	bool isUnarmed = (curBlade == "" || curBlade == "unarmed");
+	bool isUnarmed = LAi_FightIsBareHanded(attack, curBlade);
 
 	float min = 10.0;
 	float max = 10.0;
@@ -91,7 +106,7 @@ float LAi_CalcDamageForBlade(aref attack, aref enemy, string attackType, bool is
 	// TO_DO оптимизация на ветку параметров
 	string enemyBlade = "";
 	if(CheckAttribute(enemy, "equip.blade")) enemyBlade = enemy.equip.blade;
-	bool enemyUnarmed = (enemyBlade == "" || enemyBlade == "unarmed");
+	bool enemyUnarmed = LAi_FightIsBareHanded(enemy, enemyBlade);
 	float unarmedBlockLeak = 0.0;
 	if(isBlocked && enemyUnarmed && !isUnarmed)
 	{
@@ -697,8 +712,10 @@ void LAi_ApplyCharacterFireDamage(aref attack, aref enemy, float kDist)
 	// boal 23.05.2004 <--
 	//Начисляем повреждение
 	float damage = LAi_GunCalcDamage(attack, enemy);
-	damage = LAi_LimitMainCharacterFirearmDamage(enemy, damage);
     damage = GreatRecipe_BeardFireDamage(attack, enemy, damage);
+	// The hero's per-shot cap goes last: the elite-crew x1.4 used to be applied
+	// after it, so one shot could take ~69% of max HP instead of at most 49%.
+	damage = LAi_LimitMainCharacterFirearmDamage(enemy, damage);
 
 	//Аттака своей группы
 	bool noExp = false;
@@ -986,8 +1003,10 @@ void LAi_Location_CharacterSGFire()
 	//AddCharacterExp(attack, 100*kDmg);
 	//Наносим повреждение
 	float damage = MakeFloat((5 + rand(5))*kDmg);
-	damage = LAi_LimitMainCharacterFirearmDamage(enemy, damage);
     damage = GreatRecipe_BeardFireDamage(attack, enemy, damage);
+	// The hero's per-shot cap goes last: the elite-crew x1.4 used to be applied
+	// after it, so one shot could take ~69% of max HP instead of at most 49%.
+	damage = LAi_LimitMainCharacterFirearmDamage(enemy, damage);
 	LAi_ApplyCharacterDamage(enemy, MakeInt(damage + 0.5));
 	// Preserve SG-fire attribution and run the same crime/death consequence path.
 	if (LAi_GetCharacterHP(enemy) <= 0.0) enemy.Killer.Index = attack.index;
@@ -1235,7 +1254,7 @@ bool LAi_Chr_CheckHitAttack() // попала ли атака
 		chance = 0.5;
 	string eBlade = "";
 	if (CheckAttribute(enemy, "equip.blade")) eBlade = enemy.equip.blade;
-	if (eBlade == "" || eBlade == "unarmed") chance = 1.0;
+	if (LAi_FightIsBareHanded(enemy, eBlade)) chance = 1.0;
 	if (isRecoil && r <= chance)
 		res = false;	
 	return res;

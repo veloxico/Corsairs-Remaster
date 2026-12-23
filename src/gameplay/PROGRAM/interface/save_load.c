@@ -937,6 +937,10 @@ void ProcessLoad()
 void ProcessSave()
 {
 	LaunchCustomSaveGame();
+	// Confirmed overwrite: propose the selected save's own name. Saving writes a
+	// temporary file and renames it, so the old save is replaced only on success.
+	string curSave = GetCurSaveName();
+	if( curSave!="" ) GameInterface.CUSTOM_SAVE_NAME.str = curSave;
 }
 
 void LaunchCustomSaveGame()

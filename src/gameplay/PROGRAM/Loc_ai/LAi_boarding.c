@@ -12,6 +12,7 @@
 
 bool   IsFort = false; 
 int    boarding_location = -1;
+int    Boarding_ReloadDeck = -1; // deck whose onward transition is already open
 int    boarding_location_type = -1;
 object boarding_fader;
 // Bound only after this boarding enemy's cabin has actually loaded and filled.
@@ -279,7 +280,9 @@ bool Boarding_PreserveCabinLoot()
 {
 	if (!Boarding_CabinLootReady() || !CheckAttribute(&boarding_loot, "cleared")) return false;
 	int destination = FindLocation(Get_My_Cabin());
-	if (destination < 0 || destination == boarding_location) return false;
+	// A ship without its own cabin has nowhere to keep them: leaving is safe
+	// once the player has taken every protected item from the chests.
+	if (destination < 0 || destination == boarding_location) return !Boarding_HasProtectedCabinLoot();
 	ref cabin = &Locations[boarding_location];
 	aref destinationBox, boxLocator, source, items;
 	makearef(destinationBox, Locations[destination].box1);
@@ -356,6 +359,7 @@ void LAi_StartBoarding(int locType, ref echr, bool isMCAttack)
 	
 	bQuestCheckProcessFreeze = true;//fix
 	DeleteAttribute(&boarding_loot, "");
+	Boarding_ReloadDeck = -1;
 	
 	EmptyAbordageCharacters();
 	
@@ -936,7 +940,9 @@ void LAi_ReloadBoarding()
 		boarding_loot.cleared = true;
 		if (!Boarding_PreserveCabinLoot())
 		{
-			Log_Info("Не удалось перенести трофеи в наш рундук. Заберите их из сундуков перед выходом.");
+			int ownCabin = FindLocation(Get_My_Cabin());
+			if (ownCabin < 0 || ownCabin == boarding_location) Log_Info("На нашем корабле нет каюты, ценные трофеи некуда перенести. Заберите их из сундуков, затем выходите.");
+			else Log_Info("Не удалось перенести трофеи в наш рундук. Заберите их из сундуков перед выходом.");
 			SetEventHandler("Control Activation", "LAi_ActivateReload", 1);
 			return;
 		}
@@ -1233,7 +1239,10 @@ void LAi_EnableReload()
 	Surrendered = CheckForSurrender(GetMainCharacter(), boarding_enemy, 2); // проверка сдачи в плен, перед каютой 2 - второй учет метода
 
 	SetEventHandler("Control Activation","LAi_ActivateReload",1);
+	Boarding_ReloadDeck = boarding_location;
 	if (boarding_location_type != BRDLT_SHIP) Log_SetActiveAction("Reload"); // belamour убрать замок во время абордажа корабля
+	// The ship transition has no lock icon: say that the way on is open.
+	if (!Boarding_CabinLootReady()) Log_Info("Путь открыт: уберите оружие (E) и щёлкните левой кнопкой мыши.");
 	//Уберём саблю
 	ref mchr = GetMainCharacter();
 	SendMessage(&mchr, "lsl", MSG_CHARACTER_EX_MSG, "ChangeFightMode", 0);
@@ -1319,6 +1328,46 @@ void LAi_ActivateReload()
 	DelEventHandler("Control Activation", "LAi_ActivateReload");
 	Log_SetActiveAction("Nothing");
 	LAi_ReloadBoarding();
+}
+
+// F11 rescue for a stuck boarding deck: report and remove the enemies still
+// standing here, then let the ordinary group-kill path open the way on.
+string Boarding_DebugOpenPath()
+{
+	if (!LAi_boarding_process || boarding_location < 0) return "Сейчас не идёт абордаж.";
+	if (pchar.location != Locations[boarding_location].id) return "Герой не на палубе абордажа.";
+	float x, y, z, x1, y1, z1;
+	GetCharacterPos(pchar, &x, &y, &z);
+	int alive = 0;
+	string report = "";
+	int i, idx;
+	ref chr;
+	for (i = 0; i < LAi_numloginedcharacters; i++)
+	{
+		idx = LAi_loginedcharacters[i];
+		if (idx < 0 || idx == GetMainCharacterIndex()) continue;
+		chr = &Characters[idx];
+		if (LAi_IsDead(chr) || !CheckAttribute(chr, "chr_ai.group")) continue;
+		if (chr.chr_ai.group != LAI_GROUP_BRDENEMY) continue;
+		alive++;
+		if (alive <= 6 && GetCharacterPos(chr, &x1, &y1, &z1))
+		{
+			report = report + "; " + chr.model + ": " + makeint(sqrt(sqr(x1 - x) + sqr(z1 - z)) + 0.5) + " м, высота " + makeint(y1 - y) + " м";
+		}
+		LAi_SetImmortal(chr, false);
+		LAi_KillCharacter(chr);
+	}
+	// No more reinforcements on this deck; the next deck recomputes its own.
+	boarding_enemy_crew = 0;
+	if (alive > 0)
+	{
+		Log_Info("Добиты оставшиеся враги: " + alive + ". Через 5 секунд путь откроется.");
+		return "Оставалось врагов: " + alive + report + ". Все добиты. Через 5 секунд путь откроется: уберите оружие (E) и щёлкните левой кнопкой мыши.";
+	}
+	if (Boarding_ReloadDeck == boarding_location) return "Живых врагов нет, путь уже открыт: уберите оружие (E) и щёлкните левой кнопкой мыши.";
+	DelEventHandler("Control Activation", "LAi_ActivateReload");
+	LAi_EnableReload();
+	return "Живых врагов не было, но переход не открылся. Открыт принудительно: уберите оружие (E) и щёлкните левой кнопкой мыши.";
 }
 
 //Расставить персонажей для боя

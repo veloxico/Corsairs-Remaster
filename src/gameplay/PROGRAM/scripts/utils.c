@@ -988,8 +988,12 @@ void EmptyAllFantomCharacter()
 {
 	if (bAbordageStarted) return; // иначе трутся НПС при переходе в каюте
 	int cn = -1;
+	bool retainedSea = Sea_ResidentSuspended();
 	for (int i=GlobalCharacters; i<MAX_CHARACTERS; i++)
 	{
+		// Море за картой не выгружено: капитаны его кораблей ещё живые сущности.
+		// Их сотрёт выгрузка сцены, а не суточная чистка.
+		if (retainedSea && IsEntity(&characters[i])) continue;
 		// отдельный код зачистки boal -->
 		if (LAi_IsDead(&characters[i]) && !CheckAttribute(&characters[i], "RebirthPhantom"))
 		{

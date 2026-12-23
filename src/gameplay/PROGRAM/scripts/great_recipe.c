@@ -942,6 +942,57 @@ void GreatRecipe_Snapshot()
         makearef(destination, pchar.GreatRecipe.Escrow.Fleet.(key).AI);
         CopyAttributes(destination, source);
     }
+    // Fellows.Passengers stores only slot numbers. A crew member killed in the
+    // dream has the slot wiped or reused, so keep the characters themselves.
+    for (int passenger = 0; passenger < GetPassengersQuantity(pchar); passenger++)
+    {
+        int crewIndex = GetPassenger(pchar, passenger);
+        if (crewIndex < 0 || crewIndex == nMainCharacterIndex || GreatRecipe_IsCompanionIndex(crewIndex)) continue;
+        string crewKey = "c" + passenger;
+        pchar.GreatRecipe.Escrow.Crew.(crewKey).Index = crewIndex;
+        makearef(destination, pchar.GreatRecipe.Escrow.Crew.(crewKey).Character);
+        ref crewMember = GetCharacter(crewIndex);
+        CopyAttributes(destination, crewMember);
+    }
+}
+
+bool GreatRecipe_IsCompanionIndex(int index)
+{
+    for (int slot = 0; slot < COMPANION_MAX; slot++)
+    {
+        if (GetCompanionIndex(pchar, slot) == index) return true;
+    }
+    return false;
+}
+
+void GreatRecipe_LogoffCrew()
+{
+    if (!CheckAttribute(pchar, "GreatRecipe.Escrow.Crew")) return;
+    aref crew; makearef(crew, pchar.GreatRecipe.Escrow.Crew);
+    for (int i = 0; i < GetAttributesNum(crew); i++)
+    {
+        aref saved = GetAttributeN(crew, i);
+        LogoffCharacter(GetCharacter(sti(saved.Index)));
+    }
+}
+
+void GreatRecipe_RestoreCrew()
+{
+    if (!CheckAttribute(pchar, "GreatRecipe.Escrow.Crew")) return; // older save
+    aref crew, source; makearef(crew, pchar.GreatRecipe.Escrow.Crew);
+    for (int i = 0; i < GetAttributesNum(crew); i++)
+    {
+        aref saved = GetAttributeN(crew, i);
+        ref member = GetCharacter(sti(saved.Index));
+        if (IsEntity(member))
+        {
+            Trace("GreatRecipe_RestoreCrew: character still loaded, index " + saved.Index);
+            continue;
+        }
+        makearef(source, saved.Character);
+        DeleteAttribute(member, "");
+        CopyAttributes(member, source);
+    }
 }
 
 void GreatRecipe_ReserveShips()
@@ -2671,6 +2722,10 @@ bool GreatRecipe_ClaimDeath(int index)
     if (phase == "returning") return true;
     pchar.GreatRecipe.Won = phase == "storm";
     pchar.GreatRecipe.Phase = "returning";
+    // Nobody else ends a boarding whose hero died: GreatRecipe_Return must leave
+    // the deck itself instead of waiting for bAbordageStarted to clear.
+    DeleteAttribute(pchar, "GreatRecipe.DeckDeath");
+    if (heroDead && bSeaActive && bAbordageStarted) pchar.GreatRecipe.DeckDeath = true;
     pchar.Ship.HP = 1;
     LAi_SetCurHPMax(pchar);
     GreatRecipe_Delay("GreatRecipe_Return", 0.1);
@@ -2724,6 +2779,7 @@ bool GreatRecipe_RestoreFleet(bool won)
         GreatRecipe_Copy(target, ship);
         SetCharacterShipLocation(captain, "Pirates_town");
     }
+    GreatRecipe_RestoreCrew();
     if (CheckAttribute(pchar, "GreatRecipe.Escrow.Character"))
     {
         DeleteAttribute(&GreatRecipeRestoreBuffer, "");
@@ -2786,12 +2842,21 @@ void GreatRecipe_Return(string unused)
 {
     if (GreatRecipe_Phase() != "returning") return;
     GreatRecipe_ClearVortex(true);
-    if (bAbordageStarted || sti(InterfaceStates.Launched) || CheckAttribute(pchar, "pause") || sQuestNameAfterReload != "_")
+    bool deckDeath = CheckAttribute(pchar, "GreatRecipe.DeckDeath") && bSeaActive && bAbordageStarted;
+    if ((bAbordageStarted && !deckDeath) || sti(InterfaceStates.Launched) || CheckAttribute(pchar, "pause") || sQuestNameAfterReload != "_")
     {
         GreatRecipe_Delay("GreatRecipe_Return", 1.0);
         return;
     }
+    DeleteAttribute(pchar, "GreatRecipe.DeckDeath");
     Group_DeleteGroup("GreatRecipeSea");
+    if (deckDeath)
+    {
+        // Same stock deck branch as GreatRecipe_Capture: its cleanup/reload owns
+        // the transition and its return value is not admission.
+        DoQuestReloadToLocation("Pirates_town", "reload", "reload4", "");
+        return;
+    }
     if (pchar.location == "Pirates_town" && CheckAttribute(pchar, "GreatRecipe.Restored")) GreatRecipe_Returned();
     else if (!DoQuestReloadToLocation("Pirates_town", "reload", "reload4", ""))
         GreatRecipe_Delay("GreatRecipe_Return", 1.0);
@@ -2812,6 +2877,7 @@ void GreatRecipe_AfterSceneUnload()
         aref saved = GetAttributeN(fleet, slot);
         LogoffCharacter(GetCharacter(sti(saved.Index)));
     }
+    GreatRecipe_LogoffCrew();
     if (!CheckAttribute(pchar, "GreatRecipe.Restored"))
     {
         GreatRecipe_ShoreCleanup();
