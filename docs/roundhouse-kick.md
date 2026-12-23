@@ -17,8 +17,9 @@ and the same energy cost and contact eligibility. Offline mesh evidence and
 its limitations are in [roundhouse-jump](evidence/roundhouse-jump/README.md).
 
 A physical fall at least 2 m below the launch floor applies fatal damage
-through the normal quest/immortality/death path. Mortal victims cannot recover
-at their launch anchor. [Fall replay](evidence/roundhouse-fall/README.md)
+through the normal quest/immortality/death path. A living victim that rests off
+the walkable patch for 5 s (crate, cannon, ledge, hold) recovers at its launch
+anchor; mortal victims used to stay a live ragdoll there forever. [Fall replay](evidence/roundhouse-fall/README.md)
 records the reproduced teleport and the corrected recovery cases.
 
 Verification uses the real native CPU animation/physics paths and offline skinned-mesh frames;

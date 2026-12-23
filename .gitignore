@@ -17,3 +17,5 @@ dist/
 # Regenerable frame dumps from the cluster-impact and underwater render probes.
 /docs/evidence/cluster-impact-offscreen-20261111/**/*.png
 /docs/evidence/**/*.ppm
+/tools/hd_textures/upscale2x
+/tools/hd_textures/bc_encode

@@ -483,7 +483,8 @@ accept a rendered harbour drain or perceived balance; those remain unresolved.
 ## Gameplay safety contract — October 7
 
 Ordinary admission is limited to 60 resident fleet markers (32 trade,
-16 patrol, 12 pirate), including fleets receiving service. Existing over-limit
+16 patrol, 12 pirate), including fleets receiving service but not moored
+harbour ships (`trafficHarbour`), which never retire. Existing over-limit
 saves retain their living ships and stop new admission; it is not a promise
 of 60 moving hulls. The native object ceiling remains 80. Quests are excluded.
 Traffic cargo/service, military, sea handoff and native navigation retain their
