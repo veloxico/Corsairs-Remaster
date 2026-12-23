@@ -59,7 +59,7 @@ Requires Apple Silicon and macOS 15 or newer. This fork has no ready-made app ye
 Requires Apple Silicon, macOS 15+, Xcode command-line tools and Python 3.10+. Install the original project's app first and rename it to `/Applications/Corsairs Remaster.app`: it supplies game assets for local development staging.
 
 ```sh
-git clone --branch combat-fixes --recurse-submodules https://github.com/veloxico/Corsairs-Remaster.git
+git clone --branch release --recurse-submodules https://github.com/veloxico/Corsairs-Remaster.git
 cd Corsairs-Remaster
 curl -fL -o build-inputs.tar.gz \
   https://github.com/iddictive/Corsairs-Remaster/releases/download/experimental-metal/Corsairs-Metal-build-inputs.tar.gz

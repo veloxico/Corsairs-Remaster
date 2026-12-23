@@ -8,7 +8,11 @@
 set -euo pipefail
 
 REPO_URL="https://github.com/veloxico/Corsairs-Remaster.git"
-UPDATE_BRANCH="combat-fixes"  # keep in step with kDefaultCheckUrl in game_updater.cpp
+UPDATE_BRANCH="release"  # keep in step with kDefaultCheckUrl in game_updater.cpp
+# Only a release commit signed by this key is ever checked out or built. The key travels
+# with the installed app, so access to the repository alone cannot deliver an update.
+RELEASE_KEY="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICHI3Q84VJuhrhjZ9WuCcnZKhirbUq3bIL/BSaejBpTN"
+RELEASE_KEY_FINGERPRINT="SHA256:RFiFc7MQg6633QlEQrOxJkf3wUG6VHzRvgyjMNHv5vQ"
 # Dependency archive of the original project; its SHA-256 is checked below.
 INPUTS_URL="https://github.com/iddictive/Corsairs-Remaster/releases/download/experimental-metal/Corsairs-Metal-build-inputs.tar.gz"
 INPUTS_SHA256="da54154935a894e84ca3a9d95248a2586605c5f417ec5965a1b3490cb5439a89"
@@ -19,6 +23,30 @@ MIN_FREE_KB=$((12 * 1024 * 1024))
 WAIT_PID=""
 APP_PATH="$DEFAULT_APP"
 DRY_RUN=0
+
+# verify_release REPO REVISION: succeed only for a valid SSH signature by RELEASE_KEY.
+# git accepts any signature format a user has keys for, so other formats are disabled
+# and the signing key itself is compared as well.
+verify_release() {
+    local repo="$1" revision="$2" signers result
+    signers=$(mktemp "${TMPDIR:-/tmp}/corsairs-signers.XXXXXX") || return 1
+    printf 'corsairs-release namespaces="git" %s\n' "$RELEASE_KEY" > "$signers"
+    result=$(GIT_NO_REPLACE_OBJECTS=1 git -C "$repo" \
+        -c gpg.program=/usr/bin/false -c gpg.openpgp.program=/usr/bin/false -c gpg.x509.program=/usr/bin/false \
+        -c gpg.ssh.program=/usr/bin/ssh-keygen -c gpg.ssh.allowedSignersFile="$signers" \
+        -c gpg.ssh.revocationFile= -c log.showSignature=false \
+        show -s --format='%G? %GF' "$revision^{commit}" 2>/dev/null) || result=""
+    rm -f "$signers"
+    [[ "$result" == "G $RELEASE_KEY_FINGERPRINT" ]]
+}
+
+# Used by tools/publish_release.sh and its test; touches nothing else.
+if [[ "${1:-}" == "--verify-commit" ]]; then
+    [[ $# -eq 3 ]] || { echo "Usage: update-corsairs.sh --verify-commit REPO REVISION" >&2; exit 2; }
+    verify_release "$2" "$3" && { echo "release signature OK"; exit 0; }
+    echo "release signature missing or not trusted" >&2
+    exit 1
+fi
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -269,7 +297,9 @@ fi
 
 # Fast preflight check against Contents/Resources/build-info.json before cloning anything
 BUILD_INFO_JSON="$APP_PATH/Contents/Resources/build-info.json"
+installed_time=0
 if [[ -f "$BUILD_INFO_JSON" ]]; then
+    installed_time=$(python3 -c 'import json, sys; print(int(json.load(open(sys.argv[1])).get("commit_time") or 0))' "$BUILD_INFO_JSON" 2>/dev/null || echo 0)
     remote_main_sha=$(git ls-remote "$REPO_URL" "refs/heads/$UPDATE_BRANCH" 2>/dev/null | awk 'NR==1 {print tolower($1)}' || true)
     if [[ "$remote_main_sha" =~ ^[0-9a-f]{40}$ ]]; then
         up_to_date_sha=$(python3 - "$BUILD_INFO_JSON" "$remote_main_sha" <<'PYCHECK' 2>/dev/null || true
@@ -305,10 +335,29 @@ echo ""
 write_state "3/6 Скачивание обновлений с GitHub"
 log_msg "[3/6] Получение свежего кода с GitHub..."
 
+# Nothing from a new revision may reach the disk or run before this passes.
+require_trusted_release() {
+    local revision="$1" released
+    if ! verify_release "$REPO_DIR" "$revision"; then
+        log_msg "  СТОП: у обновления нет подписи владельца. Ничего не установлено."
+        return 1
+    fi
+    # A genuine but older release must not replace a newer game.
+    released=$(git -C "$REPO_DIR" show -s --format=%ct "$revision")
+    if (( released < installed_time )); then
+        log_msg "  СТОП: предложенная версия старше установленной. Ничего не установлено."
+        return 1
+    fi
+    log_msg "  OK: подпись обновления проверена."
+}
+
 if [[ ! -d "$REPO_DIR/.git" ]]; then
     mkdir -p "$(dirname "$REPO_DIR")"
     rm -rf "$REPO_DIR"
-    git clone --depth 1 --filter=blob:none --single-branch --branch "$UPDATE_BRANCH" --recurse-submodules --shallow-submodules --progress "$REPO_URL" "$REPO_DIR" 2>&1 | tee -a "$LOG_FILE"
+    git clone --depth 1 --filter=blob:none --single-branch --branch "$UPDATE_BRANCH" --no-checkout --progress "$REPO_URL" "$REPO_DIR" 2>&1 | tee -a "$LOG_FILE"
+    require_trusted_release HEAD || { rm -rf "$REPO_DIR"; exit 1; }
+    git -C "$REPO_DIR" checkout "$UPDATE_BRANCH" 2>&1 | tee -a "$LOG_FILE"
+    git -C "$REPO_DIR" submodule update --init --recursive --depth 1 2>&1 | tee -a "$LOG_FILE"
 else
     cd "$REPO_DIR"
     if [[ -n "$(git status --porcelain)" ]]; then
@@ -320,9 +369,11 @@ else
         # A workspace left by the original project keeps its cache but follows this repository.
         git remote set-url origin "$REPO_URL"
         git fetch --depth 1 origin "$UPDATE_BRANCH" 2>&1 | tee -a "$LOG_FILE"
+        require_trusted_release FETCH_HEAD || exit 1
         git checkout -B "$UPDATE_BRANCH" FETCH_HEAD 2>&1 | tee -a "$LOG_FILE"
     else
         git fetch origin "$UPDATE_BRANCH" 2>&1 | tee -a "$LOG_FILE"
+        require_trusted_release FETCH_HEAD || exit 1
         if ! git merge-base --is-ancestor HEAD FETCH_HEAD 2>/dev/null; then
             echo "Локальная ветка в $REPO_DIR разошлась с origin/$UPDATE_BRANCH; автоматический fast-forward остановлен." >&2
             exit 1

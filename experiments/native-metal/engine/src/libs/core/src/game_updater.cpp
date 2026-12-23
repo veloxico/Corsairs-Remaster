@@ -34,7 +34,7 @@ namespace
 {
 
 // Keep the branch in step with UPDATE_BRANCH in update-corsairs.sh.
-constexpr const char *kDefaultCheckUrl = "https://api.github.com/repos/veloxico/Corsairs-Remaster/commits/combat-fixes";
+constexpr const char *kDefaultCheckUrl = "https://api.github.com/repos/veloxico/Corsairs-Remaster/commits/release";
 constexpr const char *kDefaultAppPath = "/Applications/Corsairs Remaster.app";
 
 struct UpdaterState

@@ -80,6 +80,9 @@ def collect_build_info(repo: Path = ROOT) -> dict:
 
     tree = compute_working_tree_sha(repo, fallback_commit=commit)
 
+    # Lets the updater refuse a signed release older than the installed build.
+    commit_time = _git(repo, ["show", "-s", "--format=%ct", commit]) if commit else ""
+
     ancestors: list[str] = []
     if commit:
         rev_out = _git(repo, ["rev-list", "--max-count=64", commit])
@@ -93,6 +96,7 @@ def collect_build_info(repo: Path = ROOT) -> dict:
         "git_commit": commit,
         "git_base": base,
         "git_tree": tree,
+        "commit_time": int(commit_time) if commit_time.isdigit() else 0,
         "ancestors": ancestors,
     }
 

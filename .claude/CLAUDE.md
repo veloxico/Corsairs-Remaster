@@ -17,9 +17,23 @@ Commits use a GitHub no-reply address. Push only when the owner asks.
 
 ## Update channel
 
-The in-game update button follows one branch of this repository. It is named in two places that must match:
-`kDefaultCheckUrl` in `experiments/native-metal/engine/src/libs/core/src/game_updater.cpp` and `UPDATE_BRANCH` in
-`experiments/native-metal/update-corsairs.sh`. Whatever is pushed to that branch is what players receive.
+Work happens on `combat-fixes`. Players receive only the `release` branch, and only when its tip is signed:
+the installed updater holds the public key and stops before checkout if the signature is missing, made by another key,
+or older than the installed build.
+
+Publish a finished version from a clean `combat-fixes`:
+```sh
+tools/publish_release.sh          # checks, then adds a signed release commit; pushes nothing
+```
+then push the same commit to `combat-fixes` and `release` when the owner approves.
+
+- The branch name is set in two places that must match: `kDefaultCheckUrl` in
+  `experiments/native-metal/engine/src/libs/core/src/game_updater.cpp` and `UPDATE_BRANCH` in
+  `experiments/native-metal/update-corsairs.sh`. The public key and fingerprint are next to `UPDATE_BRANCH`.
+- The private key stays on the owner's Mac and is never committed or uploaded. To replace it, publish one release
+  signed by the old key that carries the new public key; if the old key is lost, players must reinstall by hand.
+- Make ordinary commits with `git commit --no-gpg-sign`: a personal or work signing key must not end up in public history.
+- After changing the updater run `tools/test_release_signature.sh`.
 
 The bundle identifier and the player folder `~/Library/Application Support/Iddictive Corsairs` keep their old names on
 purpose: renaming them would detach existing saves and settings.
