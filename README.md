@@ -25,7 +25,7 @@ A native Mac version of GPK 1.3.2 AT + ReConstruction 1.4.1, with a Metal render
   <a href="docs/images/main-menu.webp"><img src="docs/images/main-menu.webp" alt="Corsairs main menu inside the ship’s cabin" width="1040"></a>
 </p>
 
-*English promotional edit of the player’s menu capture. The game interface remains Russian.*
+*Main menu of the current version. The game interface is Russian.*
 
 Requires Apple Silicon and macOS 15 or newer. This fork has no ready-made app yet: it is built from source on top of the original project's app. Saves and settings live separately in `~/Library/Application Support/Iddictive Corsairs`; replacing the app preserves your progress.
 
@@ -101,6 +101,8 @@ Missile flight & trajectory module: [Apogee](https://github.com/iddictive/Apogee
 
 `experiments/native-metal` is the supported runtime. `experiments/native-storm` retains source adapters required by the build; its old runtime is unsupported. The engine's original GPLv3 license is retained in `experiments/native-metal/engine/LICENSE.txt`; dependency notices accompany the build inputs. This repository does not grant ownership of third-party game content.
 
+This is an unofficial, non-commercial fan project, not affiliated with the rights holders of the original game. All authors, licences and sources, and how to report a rights problem: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
 ---
 
 <a id="russian"></a>
@@ -126,3 +128,5 @@ Missile flight & trajectory module: [Apogee](https://github.com/iddictive/Apogee
 [История изменений](CHANGELOG.md)
 
 Основано на [Corsairs Remaster](https://github.com/iddictive/Corsairs-Remaster), автор — Mikhail Drozdov (iddictive).
+
+Это неофициальный некоммерческий фанатский проект, не связанный с правообладателями оригинальной игры. Все авторы, лицензии и источники, а также куда писать правообладателю: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
