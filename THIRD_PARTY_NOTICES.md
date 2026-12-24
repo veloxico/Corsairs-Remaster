@@ -47,8 +47,8 @@ The notices of Apogee and Shockwave ask for these credits:
 | Smoke and explosion flipbooks, `src/assets/cluster-vfx` | [Unity Labs Paris](https://unity.com/blog/engine-platform/free-vfx-image-sequences-flipbooks) | CC0 1.0 |
 | Some ground, rock and wood textures | [Poly Haven](https://polyhaven.com/license) | CC0 1.0; exact pages are in the material manifests |
 
-A character model resembling a real public figure was removed from the game in December 2026. Its development files remain
-only in `docs/evidence/putin-model-20261113`. They use
+A character model resembling a real public figure was removed from the game in December 2026. Its files remain
+only in the Git history. They use
 [Putin Bust by cgmodelsnet](https://sketchfab.com/3d-models/aa3241a2f12443c483eb1b6eabb1e7fe) (reduced, cut, fitted to a
 game body and retextured) and a
 [Kremlin.ru portrait](https://commons.wikimedia.org/wiki/File:Vladimir_Putin_portrait_%282024-02-23%29.png) as a texture
