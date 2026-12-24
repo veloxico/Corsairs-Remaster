@@ -21,7 +21,6 @@ from delivery_state import DeliveryState, RECEIPT, player_guard, require_idle, t
 PROJECT = Path(__file__).resolve().parents[1]
 UI_ASSETS = PROJECT / "src/assets/ui"
 CHARACTER_ASSETS = PROJECT / "src/assets/characters/red-beard"
-PHONK_CHARACTER_ASSETS = PROJECT / "src/assets/characters/putin-phonk-candidate"
 RECIPE_ASSETS = PROJECT / "src/assets/quests/great-recipe"
 MUSIC_ASSETS = PROJECT / "src/assets/audio"
 CLUSTER_VFX_ASSETS = PROJECT / "src/assets/cluster-vfx"
@@ -201,7 +200,7 @@ def plan(target_root=None, paths=None, source_set=None, state=None, managed=None
         if before != after:
             changes[name] = (before, after)
     asset_targets = set()
-    for asset_root in (UI_ASSETS, CHARACTER_ASSETS, PHONK_CHARACTER_ASSETS, RECIPE_ASSETS, MUSIC_ASSETS, CLUSTER_VFX_ASSETS, PHONK_FLAG_ASSETS):
+    for asset_root in (UI_ASSETS, CHARACTER_ASSETS, RECIPE_ASSETS, MUSIC_ASSETS, CLUSTER_VFX_ASSETS, PHONK_FLAG_ASSETS):
         changes.update(asset_changes(asset_root, state, managed, inputs, asset_targets, assets))
     rigging = set(prepare_vant_mips.PATHS)
     if rigging & asset_targets:
@@ -262,6 +261,11 @@ def plan(target_root=None, paths=None, source_set=None, state=None, managed=None
                 changes[relative] = (previous, incoming)
     if assets is not None and assets - asset_targets:
         raise RuntimeError(f"Not a canonical asset: {', '.join(sorted(assets - asset_targets))}")
+    if paths is None and assets is None:
+        for name, current in state.retire().items():
+            changes[name] = (current, None)
+            if managed is not None:
+                managed[name] = (current, None)
     if paths is None:
         gameplay_sources.verify_layout_assets(target_root, inputs)
     return changes

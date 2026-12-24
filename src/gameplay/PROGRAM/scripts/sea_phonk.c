@@ -236,19 +236,44 @@ bool SeaPhonk_AppearanceActive(ref character)
         CheckAttribute(character, "SeaPhonk.Appearance.Animation");
 }
 
+bool SeaPhonk_IsRetiredModel(string model)
+{
+    return model == "Putin" || model == "Putin_mush";
+}
+
+// The substituted model is no longer shipped. A save that kept it without a
+// usable snapshot gets the hero's own first costume instead of a missing file.
+void SeaPhonk_ReplaceRetiredModel(ref character)
+{
+    if (!CheckAttribute(character, "HeroModel")) return;
+    string own = GetSubStringByNum(character.HeroModel, 0);
+    if (own == "" || SeaPhonk_IsRetiredModel(own)) return;
+    if (CheckAttribute(character, "questTemp.LSC.immersions.model") &&
+        SeaPhonk_IsRetiredModel(character.questTemp.LSC.immersions.model))
+        character.questTemp.LSC.immersions.model = own;
+    if (!CheckAttribute(character, "model") || !SeaPhonk_IsRetiredModel(character.model)) return;
+    character.model = own;
+    SetNewModelToChar(character);
+}
+
 void SeaPhonk_RestoreAppearance(ref character)
+{
+    SeaPhonk_RestoreSnapshot(character);
+    SeaPhonk_ReplaceRetiredModel(character);
+}
+
+void SeaPhonk_RestoreSnapshot(ref character)
 {
     if (!SeaPhonk_AppearanceActive(character)) return;
     // An incomplete or already corrupted snapshot cannot recover the original.
     if (character.SeaPhonk.Appearance.Model == "" || character.SeaPhonk.Appearance.Animation == "" ||
-        character.SeaPhonk.Appearance.Model == "Putin" || character.SeaPhonk.Appearance.Model == "Putin_mush") return;
+        SeaPhonk_IsRetiredModel(character.SeaPhonk.Appearance.Model)) return;
     if (character.model == "protocusto")
     {
         // Keep the diving suit sentinel; repair the model the quest restores on exit.
         if (!CheckAttribute(character, "questTemp.LSC.immersions.model") ||
             !CheckAttribute(character, "questTemp.LSC.immersions.animation")) return;
-        if (character.questTemp.LSC.immersions.model != "Putin" &&
-            character.questTemp.LSC.immersions.model != "Putin_mush") return;
+        if (!SeaPhonk_IsRetiredModel(character.questTemp.LSC.immersions.model)) return;
         character.questTemp.LSC.immersions.model = character.SeaPhonk.Appearance.Model;
         character.questTemp.LSC.immersions.animation = character.SeaPhonk.Appearance.Animation;
         DeleteAttribute(character, "SeaPhonk.Appearance");
@@ -256,7 +281,7 @@ void SeaPhonk_RestoreAppearance(ref character)
     }
     // Another system may have already changed the model; retain the snapshot
     // until the substituted model is actually present and can be restored.
-    if (character.model != "Putin" && character.model != "Putin_mush") return;
+    if (!SeaPhonk_IsRetiredModel(character.model)) return;
     character.model = character.SeaPhonk.Appearance.Model;
     character.model.animation = character.SeaPhonk.Appearance.Animation;
     DeleteAttribute(character, "SeaPhonk.Appearance");

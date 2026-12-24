@@ -16,6 +16,9 @@ from metal_storage import ensure_space
 PROJECT = Path(__file__).resolve().parents[1]
 METAL = PROJECT / 'experiments/native-metal'
 REVISION = '4860fe13245b747973682c88b2f1d9e4850c8c40'
+# The published inputs archive still carries the former soundtrack. The current
+# one is in src/assets/audio, so the archived copy is neither used nor exported.
+RETIRED = {'runtime-baseline/phonk-drive.mp3'}
 
 
 def copy(source, target):
@@ -34,7 +37,7 @@ def verify(root):
     if record['engine_revision'] != REVISION:
         raise RuntimeError('Unreviewed engine revision')
     active = {name: expected for name, expected in record['sha256'].items()
-              if name != 'engine.tar'
+              if name != 'engine.tar' and name not in RETIRED
               and not name.startswith(('baseline/', 'gameplay-originals/', 'journal-baseline/'))}
     # These originals were captured after the first global payload. Their owning
     # recipes remain authoritative; an old manifest must not hide missing inputs.
@@ -66,17 +69,12 @@ def export(root, output):
     if output.exists():
         raise RuntimeError('Build inputs export already exists; refusing overwrite')
     files = {p.relative_to(root).as_posix(): p for p in root.rglob('*')
-             if p.is_file() and p != root / 'manifest.json' and p.name != '.DS_Store'
+             if p.is_file() and p != root / 'manifest.json' and p.relative_to(root).as_posix() not in RETIRED and p.name != '.DS_Store'
              and not {'.git', '__pycache__'}.intersection(p.parts) and p.suffix != '.pyc'}
     from prepare_native_movies import prepared, CACHE
     movies = prepared()
     files.update({'runtime-baseline/native-movies/' + name: path for name, path in movies.items()})
     files['runtime-baseline/native-movies/manifest.json'] = CACHE / 'native-movies/manifest.json'
-    music = PROJECT / 'src/assets/audio/phonk-drive.mp3'
-    spec = json.loads((music.parent / 'manifest.json').read_text())['files']['RESOURCE/Sounds/MUSIC/phonk-drive.mp3']
-    if not music.is_file() or hashlib.sha256(music.read_bytes()).hexdigest() != spec['sha256']:
-        raise RuntimeError('Verified source music is required for build inputs export')
-    files['runtime-baseline/phonk-drive.mp3'] = music
     if any(p.is_symlink() for p in files.values()):
         raise RuntimeError('Linked build input; export refused')
     relocated = {}

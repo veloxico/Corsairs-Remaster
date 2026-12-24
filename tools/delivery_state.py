@@ -116,9 +116,6 @@ NATIVE_RESOURCES = tuple("RESOURCE/techniques/" + name for name in TECHNIQUES) +
     CHART_LAND_TEXTURE + ".tx",
     "RESOURCE/MODELS/Characters/RedBeard.gm",
     "RESOURCE/Textures/Characters/RedBeard.tga.tx",
-    "RESOURCE/MODELS/Characters/Putin.gm",
-    "RESOURCE/MODELS/Characters/Putin_mush.gm",
-    "RESOURCE/Textures/Characters/Putin.tga.tx",
     "RESOURCE/Textures/INTERFACES/PORTRAITS/64/face_2006.tga.tx",
     "RESOURCE/Textures/INTERFACES/PORTRAITS/128/face_2006.tga.tx",
     "RESOURCE/Textures/INTERFACES/PORTRAITS/256/face_2006.tga.tx",
@@ -126,6 +123,17 @@ NATIVE_RESOURCES = tuple("RESOURCE/techniques/" + name for name in TECHNIQUES) +
     "RESOURCE/MODELS/locations/decks/deck2/great_recipe_items.gm",
     "RESOURCE/MODELS/locations/decks/camp_deck/great_recipe_items.gm",
 ) + audio_paths() + cluster_vfx_paths() + phonk_flag_paths() + movie_paths() + city_paths() + rowboat_paths() + roundhouse_paths() + unarmed_paths() + legacy_sea_paths() + VANT_MIP_PATHS
+
+# Files earlier versions delivered and this one no longer ships. Receipts of
+# existing installations still name them; the full gameplay sync deletes them.
+RETIRED_RESOURCES = {
+    "RESOURCE/MODELS/Characters/Putin.gm":
+        "59f2d10900c0352f8f03f2d56b679208b816c10a1bdd3ddba11cfe66a6c72cd6",
+    "RESOURCE/MODELS/Characters/Putin_mush.gm":
+        "6a911be56a356c0dc75583162e67e46153a65a5b87661557f4f9272e5dc67d5e",
+    "RESOURCE/Textures/Characters/Putin.tga.tx":
+        "8bb3d9115c95011b3cef188e584c8e61cb88190a74c4cc2b1dd2315ff977a728",
+}
 
 
 def digest(data: bytes) -> str:
@@ -188,7 +196,8 @@ class DeliveryState:
             len(parts) == 4 and parts[:3] == ("RESOURCE", "foam", "SeamlessSea")
             and relative.suffix.lower() in (".ini", ".tga", ".zap", ".aifg")) or (
             name == "RESOURCE/MODELS/WorldMap/islands/islands_patch.ptc")
-        if relative.as_posix() != name or (name not in NATIVE_RESOURCES and not content):
+        if relative.as_posix() != name or (
+                name not in NATIVE_RESOURCES and name not in RETIRED_RESOURCES and not content):
             raise RuntimeError(f"Outside managed delivery scope: {name}")
         return safe_path(self.resources, relative)
 
@@ -209,6 +218,20 @@ class DeliveryState:
                 raise RuntimeError(f"Active development edit: {name}; promote or revert it first.")
         elif current != incoming and digest(current) not in legacy:
             raise RuntimeError(f"Unrecognized legacy delivery: {name}; no files changed.")
+
+    def retire(self) -> dict[str, bytes]:
+        """Drop retired files from the receipt; return the ones still to delete."""
+        present = {}
+        for name, known in RETIRED_RESOURCES.items():
+            target = self.path(name)
+            row = self.files.pop(name, None)
+            if not target.is_file():
+                continue
+            current = target.read_bytes()
+            if digest(current) not in {known, row["sha256"] if row else known}:
+                raise RuntimeError(f"Unknown delivered-file edit: {name}; no files changed.")
+            present[name] = current
+        return present
 
     @staticmethod
     def source_name(source: str) -> None:
@@ -292,9 +315,12 @@ def seal_app(app: Path) -> None:
     subprocess.run(["codesign", "--verify", "--deep", "--strict", str(app)], check=True)
 
 
-def transact(changes: dict[Path, tuple[bytes | None, bytes]], app: Path | None = None,
+def transact(changes: dict[Path, tuple[bytes | None, bytes | None]], app: Path | None = None,
              verify=None, writer=None) -> int:
-    """Preflight the whole batch, then restore only still-owned bytes on failure."""
+    """Preflight the whole batch, then restore only still-owned bytes on failure.
+
+    A change whose new bytes are None deletes the file.
+    """
     def read(path):
         safe_path(path.parent, Path(path.name))
         return path.read_bytes() if path.exists() else None
@@ -309,7 +335,10 @@ def transact(changes: dict[Path, tuple[bytes | None, bytes]], app: Path | None =
             if read(path) != before:
                 raise RuntimeError(f"Concurrent delivery change: {path}")
             if before != after:
-                write(path, after)
+                if after is None:
+                    path.unlink()
+                else:
+                    write(path, after)
                 written.append(path)
         for path, (_, after) in changes.items():
             if read(path) != after:

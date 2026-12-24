@@ -1141,19 +1141,16 @@ Phonk restart while muted. Unmuting resumes that same owner. Effects, ordinary
 music and Phonk gameplay powers remain active. The menu and scene transitions
 still require the player's replay after delivery.
 
-The player selected any popular phonk song. This implementation uses
-[RAIZHELL — Faster](https://ncs.io/Faster), an official
-NCS drift-phonk release. `src/assets/audio/manifest.json` binds its direct
-official download, exact bytes and music consumer. `tools/prepare_phonk_music.py`
-reuses verified local bytes; canonical staging fetches the input when absent.
-The downloaded audio is ignored, while the reproducible recipe is versioned.
-The installed app retains the user's downloaded input; the source repository
-does not redistribute the recording.
+The mode plays [JMHBM — Conceited](https://freemusicarchive.org/music/beat-mekanik/single/conceited/),
+licensed by its author under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The unmodified recording is versioned as `src/assets/audio/sea-mode-conceited.mp3`;
+`src/assets/audio/manifest.json` binds its exact bytes, credit and music consumer.
+The runtime destination keeps its earlier name `phonk-drive.mp3`, so an update
+replaces the previous recording in existing installations.
 
-NCS creator-video terms are not a game redistribution licence. A public game
-archive containing this recording requires the label's game licence; this
-personal installation does not establish that licence. See the
-[official usage policy](https://ncs.io/usage-policy). No paid licence is purchased.
+The previous track, RAIZHELL — Faster, was removed in December 2026: NCS requires
+a separate licence for games. The published build-inputs archive still contains
+it; `tools/prepare_metal_inputs.py` ignores that copy and no longer exports it.
 
 ## Acceptance
 

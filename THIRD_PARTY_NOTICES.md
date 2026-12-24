@@ -41,23 +41,26 @@ The notices of Apogee and Shockwave ask for these credits:
 
 | Material | Author and source | Licence and changes |
 | --- | --- | --- |
-| Head of the `Putin` character models | [Putin Bust by cgmodelsnet](https://sketchfab.com/3d-models/aa3241a2f12443c483eb1b6eabb1e7fe) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); reduced, cut, fitted to a game body and retextured |
-| Portrait reference for the same model | [Kremlin.ru, 23 February 2024](https://commons.wikimedia.org/wiki/File:Vladimir_Putin_portrait_%282024-02-23%29.png) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); used as a texture reference |
 | Boxing motion, `src/assets/unarmed/mocap` | [Open Motion Project, ACCAD, The Ohio State University](https://accad.osu.edu/research/motion-lab/mocap-system-and-data) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/); retargeted, trimmed, one move mirrored |
 | Kick motion, `src/assets/roundhouse/mocap` | [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu/) | The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. |
 | Explosion volumes, `src/assets/cluster-vfx/*-vdb` | [JangaFX](https://jangafx.com/software/embergen/download/free-vdb-animations/) | CC0 1.0 |
 | Smoke and explosion flipbooks, `src/assets/cluster-vfx` | [Unity Labs Paris](https://unity.com/blog/engine-platform/free-vfx-image-sequences-flipbooks) | CC0 1.0 |
 | Some ground, rock and wood textures | [Poly Haven](https://polyhaven.com/license) | CC0 1.0; exact pages are in the material manifests |
 
-The character that resembles a real public figure is a fictional parody element. It does not depict real events or
-statements, and that person has no connection with this project.
+A character model resembling a real public figure was removed from the game in December 2026. Its development files remain
+only in `docs/evidence/putin-model-20261113`. They use
+[Putin Bust by cgmodelsnet](https://sketchfab.com/3d-models/aa3241a2f12443c483eb1b6eabb1e7fe) (reduced, cut, fitted to a
+game body and retextured) and a
+[Kremlin.ru portrait](https://commons.wikimedia.org/wiki/File:Vladimir_Putin_portrait_%282024-02-23%29.png) as a texture
+reference, both under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 ## Sounds
 
-Every recording was cut, filtered and converted. Exact files and edits are in `src/assets/audio/manifest.json`.
+The music track is unmodified. Every other recording was cut, filtered and converted. Exact files and edits are in `src/assets/audio/manifest.json`.
 
 | Recording | Author and source | Licence |
 | --- | --- | --- |
+| Music: Conceited, © 2024 | [JMHBM (Johnathon M. Horner, Beat Mekanik)](https://freemusicarchive.org/music/beat-mekanik/single/conceited/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Fabric Swish | [harrietniamh](https://freesound.org/people/harrietniamh/sounds/400351/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Disposal of explosive objects in Mykolaiv Oblast | [State Emergency Service of Ukraine](https://commons.wikimedia.org/wiki/File:Disposal_of_explosive_objects_in_Mykolaiv_Oblast_%282024-04-11%29.webm) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | USS Barry Tomahawk launch | [U.S. Navy / Jonathan Sunderman](https://commons.wikimedia.org/wiki/File:USS_Barry_fires_Tomahawk_for_Operation_Odyssey_Dawn.ogv) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/); public domain in the U.S. |
@@ -70,8 +73,8 @@ Every recording was cut, filtered and converted. Exact files and edits are in `s
 
 Use of U.S. government, NASA or other official recordings does not imply their endorsement.
 
-The music track "Faster" by RAIZHELL ([NCS](https://ncs.io/Faster)) is **not** included in this repository and is not
-covered by any licence stated here. NCS licenses use of its music in games separately.
+Versions before December 2026 played "Faster" by RAIZHELL ([NCS](https://ncs.io/Faster)). It was removed and was never
+stored in this repository.
 
 ## Original game material
 

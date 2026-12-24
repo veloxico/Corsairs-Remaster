@@ -24,14 +24,17 @@
       "url": "https://www.dvidshub.net/video/782607/pac-3-launch"
     },
     "RESOURCE/Sounds/MUSIC/phonk-drive.mp3": {
-      "source": "phonk-drive.mp3",
-      "source_sha256": "b3b5b954a1b8887dd41a81ae71b622b541b7ea61be09e0a8a7fbac2b78d8c935",
-      "prepared": "phonk-drive.mp3",
-      "sha256": "b3b5b954a1b8887dd41a81ae71b622b541b7ea61be09e0a8a7fbac2b78d8c935",
+      "source": "sea-mode-conceited.mp3",
+      "source_sha256": "0b793bba7aa9f157498728798288594ba6e00732596a2a6a79a8d6246db6f43c",
+      "prepared": "sea-mode-conceited.mp3",
+      "sha256": "0b793bba7aa9f157498728798288594ba6e00732596a2a6a79a8d6246db6f43c",
       "consumer": "SeaPhonk_Music",
-      "title": "RAIZHELL \u2014 Faster",
-      "url": "https://ncs.io/track/download/b932608b-31f6-48e6-b044-b3a4e4782a56",
-      "page": "https://ncs.io/Faster"
+      "title": "Conceited",
+      "provenance": "\"Conceited\" by JMHBM (Johnathon M. Horner, Beat Mekanik), 2024. Unmodified download from the artist's Free Music Archive page, which licenses it under CC BY 4.0. Checked 2026-12-24.",
+      "url": "https://freemusicarchive.org/music/beat-mekanik/single/conceited/",
+      "recording_download": "https://files.freemusicarchive.org/storage-freemusicarchive-org/tracks/SsbCWBFHBjipCqxq87fRS49RHeTv211XlA6CkJ2I.mp3",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/"
     },
     "RESOURCE/Sounds/Phonk/missile-heavy.wav": {
       "source": "missile-heavy.wav",

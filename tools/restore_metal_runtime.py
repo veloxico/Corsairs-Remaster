@@ -87,14 +87,6 @@ def restore(app):
         from prepare_native_movies import MANIFEST
         if json.loads((media / 'manifest.json').read_text()).get('manifest_sha256') != digest(MANIFEST.read_bytes()):
             raise RuntimeError('Prepared movies belong to a different source recipe')
-    music = INPUTS / 'runtime-baseline/phonk-drive.mp3'
-    music_target = PROJECT / 'src/assets/audio/phonk-drive.mp3'
-    if music.is_file():
-        expected = json.loads((music_target.parent / 'manifest.json').read_text())['files']['RESOURCE/Sounds/MUSIC/phonk-drive.mp3']['sha256']
-        if digest(music.read_bytes()) != expected:
-            raise RuntimeError('Captured music belongs to a different source recipe')
-        if music_target.exists() and digest(music_target.read_bytes()) != expected:
-            raise RuntimeError('Existing source music changed; refusing overwrite')
     CACHE.mkdir(exist_ok=True)
     for name in BASELINES:
         source, target = INPUTS / 'runtime-baseline' / name, CACHE / name
@@ -104,8 +96,6 @@ def restore(app):
             clone(source, target)
     if media.is_dir() and not (CACHE / 'native-movies').exists():
         clone(media, CACHE / 'native-movies')
-    if music.is_file() and not music_target.exists():
-        clone(music, music_target)
     staging = Path(tempfile.mkdtemp(prefix='.restore-', dir=CACHE))
     for name in ('PROGRAM', 'RESOURCE', 'engine.ini', 'options', 'project.df'):
         clone(resources / name, staging / name)
