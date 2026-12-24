@@ -51,8 +51,8 @@ Requires Apple Silicon and macOS 15 or newer. This fork has no ready-made app ye
 | Package | Use it for | Where to get it |
 | --- | --- | --- |
 | Source of this fork | Engine, renderer, scripts and tools | [This repository](https://github.com/veloxico/Corsairs-Remaster) |
-| Original project's macOS app | Game data for local staging | [Original repository](https://github.com/iddictive/Corsairs-Remaster) |
-| Pinned build inputs | Dependency headers, tools and reviewed originals | [Original project's release](https://github.com/iddictive/Corsairs-Remaster/releases/tag/experimental-metal) |
+| Original project's macOS app | Game data for local staging | The original author's page, see [Attribution](#attribution) |
+| Pinned build inputs | Dependency headers, tools and reviewed originals | Downloaded by the command below |
 
 ## Build from source
 
@@ -62,7 +62,7 @@ Requires Apple Silicon, macOS 15+, Xcode command-line tools and Python 3.10+. In
 git clone --branch release --recurse-submodules https://github.com/veloxico/Corsairs-Remaster.git
 cd Corsairs-Remaster
 curl -fL -o build-inputs.tar.gz \
-  https://github.com/iddictive/Corsairs-Remaster/releases/download/experimental-metal/Corsairs-Metal-build-inputs.tar.gz
+  "$(sed -n 's/^INPUTS_URL="\(.*\)"$/\1/p' experiments/native-metal/update-corsairs.sh)"
 tar -xzf build-inputs.tar.gz -C experiments/native-metal
 python3 tools/prepare_metal_inputs.py --check
 experiments/native-metal/run.sh --stage-only
@@ -96,8 +96,8 @@ Restart after a resolution change if borders or incomplete interface graphics ap
 
 ## Attribution
 
-Based on [Corsairs Remaster](https://github.com/iddictive/Corsairs-Remaster) by Mikhail Drozdov (iddictive).
-Missile flight & trajectory module: [Apogee](https://github.com/iddictive/Apogee). Explosion VFX & blast wave module: [Shockwave](https://github.com/iddictive/Shockwave). Both are under Apache 2.0.
+Based on Corsairs Remaster by [Mikhail Drozdov (iddictive)](https://github.com/iddictive).
+The missile flight & trajectory module (Apogee) and the explosion VFX & blast wave module (Shockwave) are also by iddictive, under Apache 2.0.
 
 `experiments/native-metal` is the supported runtime. `experiments/native-storm` retains source adapters required by the build; its old runtime is unsupported. The engine's original GPLv3 license is retained in `experiments/native-metal/engine/LICENSE.txt`; dependency notices accompany the build inputs. This repository does not grant ownership of third-party game content.
 
@@ -127,6 +127,6 @@ This is an unofficial, non-commercial fan project, not affiliated with the right
 
 [История изменений](CHANGELOG.md)
 
-Основано на [Corsairs Remaster](https://github.com/iddictive/Corsairs-Remaster), автор — Mikhail Drozdov (iddictive).
+Основано на Corsairs Remaster, автор — [Mikhail Drozdov (iddictive)](https://github.com/iddictive).
 
 Это неофициальный некоммерческий фанатский проект, не связанный с правообладателями оригинальной игры. Все авторы, лицензии и источники, а также куда писать правообладателю: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
