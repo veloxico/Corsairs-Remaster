@@ -1284,6 +1284,10 @@
     "RESOURCE/INI/texts/russian/QuestTargets.txt": {
       "encoding": "utf-8",
       "legacy": []
+    },
+    "RESOURCE/INI/texts/russian/QuestHints.txt": {
+      "encoding": "utf-8",
+      "legacy": []
     }
   }
 }

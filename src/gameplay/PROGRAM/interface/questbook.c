@@ -72,6 +72,7 @@ void HideQuests()
 	SetNodeUsing("QUESTSCROLL",false);
 	SetNodeUsing("TRACK_BTN",false);
 	SetNodeUsing("TRACK_INFO",false);
+	SetNodeUsing("TRACK_HINT",false);
 }
 
 void HideStatistic()
@@ -198,6 +199,7 @@ void XI_TrackRefresh()
 	int i;
 	string id = QT_Tracked();
 	string info = "";
+	string hint = "";
 	string caption = "Отслеживать";
 	bool opened = sOpenQuest != "";
 	makearef(pA, pchar.TmpQuestInfo);
@@ -208,17 +210,28 @@ void XI_TrackRefresh()
 	}
 	if (iJournalMode == 1)
 	{
-		if (opened) info = "Куда идти: " + XI_TrackPlace(sOpenQuest);
+		if (opened)
+		{
+			info = "Куда идти: " + XI_TrackPlace(sOpenQuest);
+			hint = QT_Hint(sOpenQuest);
+		}
 		else
 		{
 			info = "Правая кнопка мыши: отслеживать задание, метка покажет, куда идти";
-			if (id != "") info = "Отслеживается: " + QT_Title(id) + ", куда идти: " + XI_TrackPlace(id);
+			if (id != "")
+			{
+				info = "Отслеживается: " + QT_Title(id) + ", куда идти: " + XI_TrackPlace(id);
+				hint = QT_Hint(id);
+			}
 		}
 	}
 	if (id != "" && id == sOpenQuest) caption = "Не отслеживать";
 	SetNodeUsing("TRACK_INFO", iJournalMode == 1);
 	SetNodeUsing("TRACK_BTN", iJournalMode == 1 && opened);
+	if (hint != "") hint = "Что делать: " + hint;
 	SetFormatedText("TRACK_INFO", info);
+	SetNodeUsing("TRACK_HINT", iJournalMode == 1);
+	SetFormatedText("TRACK_HINT", hint);
 	SendMessage(&GameInterface, "lsls", MSG_INTERFACE_MSG_TO_NODE, "TRACK_BTN", 0, "#" + caption);
 }
 

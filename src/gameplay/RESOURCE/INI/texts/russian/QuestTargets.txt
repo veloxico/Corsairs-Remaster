@@ -243,7 +243,7 @@ ISS_MainLine.2 {-}
 ISS_MainLine.3 {npc:LSCBarmen}
 ISS_MainLine.4 {npc:LSCBarmen}
 ISS_MainLine.5 {loc:FleuronTavern}
-ISS_MainLine.6 {loc:LostShipsCity_town}
+ISS_MainLine.6 {items.letter_LSC?npc:LSCBarmen|loc:LostShipsCity_town}
 ISS_MainLine.7 {npc:AndreLabor}
 ISS_MainLine.8 {loc:ProtectorFisher}
 ISS_MainLine.9 {npc:LSCBarmen}
@@ -1054,7 +1054,7 @@ Fra_Line_12_EndOfWar.2_NONE {-}
 Romantic_Line {История прекрасной Изабеллы}
 Romantic_Line.1 {-}
 Romantic_Line.2 {city:SanJuan/store}
-Romantic_Line.3 {city:SanJuan/church}
+Romantic_Line.3 {loc:SanJuan_houseSp6}
 Romantic_Line.4 {city:SanJuan/church}
 Romantic_Line.5 {city:Cumana/tavern}
 Romantic_Line.6 {city:Cumana}
@@ -1111,10 +1111,10 @@ BerglarsGang.2 {!questTemp.berglarSentJons?npc:BerglarSentJons|!questTemp.bergla
 BerglarsGang.3 {city:[@sCity]}
 BerglarsGang.4 {!questTemp.berglarSentJons?npc:BerglarSentJons|!questTemp.berglarFortFrance?npc:BerglarFortFrance|!questTemp.berglarMarigo?npc:BerglarMarigo|!questTemp.berglarPanama?npc:BerglarPanama|!questTemp.berglarCartahena?npc:BerglarCartahena|!questTemp.berglarSantaCatalina?npc:BerglarSantaCatalina}
 BerglarsGang.5 {!questTemp.berglarSentJons?npc:BerglarSentJons|!questTemp.berglarFortFrance?npc:BerglarFortFrance|!questTemp.berglarMarigo?npc:BerglarMarigo|!questTemp.berglarPanama?npc:BerglarPanama|!questTemp.berglarCartahena?npc:BerglarCartahena|!questTemp.berglarSantaCatalina?npc:BerglarSantaCatalina}
-BerglarsGang.6 {!questTemp.berglarSentJons?npc:BerglarSentJons|!questTemp.berglarFortFrance?npc:BerglarFortFrance|!questTemp.berglarMarigo?npc:BerglarMarigo|!questTemp.berglarPanama?npc:BerglarPanama|!questTemp.berglarCartahena?npc:BerglarCartahena|!questTemp.berglarSantaCatalina?npc:BerglarSantaCatalina}
+BerglarsGang.6 {-}
 BerglarsGang.7 {city:[@sCity]}
 BerglarsGang.8 {!questTemp.berglarSentJons?npc:BerglarSentJons|!questTemp.berglarFortFrance?npc:BerglarFortFrance|!questTemp.berglarMarigo?npc:BerglarMarigo|!questTemp.berglarPanama?npc:BerglarPanama|!questTemp.berglarCartahena?npc:BerglarCartahena|!questTemp.berglarSantaCatalina?npc:BerglarSantaCatalina}
-BerglarsGang.9 {!questTemp.berglarSentJons?npc:BerglarSentJons|!questTemp.berglarFortFrance?npc:BerglarFortFrance|!questTemp.berglarMarigo?npc:BerglarMarigo|!questTemp.berglarPanama?npc:BerglarPanama|!questTemp.berglarCartahena?npc:BerglarCartahena|!questTemp.berglarSantaCatalina?npc:BerglarSantaCatalina}
+BerglarsGang.9 {-}
 BerglarsGang.10 {city:[@sCity]}
 BerglarsGang.11 {!questTemp.berglarSentJons?npc:BerglarSentJons|!questTemp.berglarFortFrance?npc:BerglarFortFrance|!questTemp.berglarMarigo?npc:BerglarMarigo|!questTemp.berglarPanama?npc:BerglarPanama|!questTemp.berglarCartahena?npc:BerglarCartahena|!questTemp.berglarSantaCatalina?npc:BerglarSantaCatalina}
 BerglarsGang.12 {city:[@sCity]}
@@ -1366,7 +1366,7 @@ CaptainComission1.15 {-}
 CaptainComission1.16 {-}
 CaptainComission1.17 {npc:CapComission_1|city:[GenQuest.CaptainComission.City]/tavern}
 CaptainComission1.17_1 {npc:CapComission_1|city:[GenQuest.CaptainComission.City]/tavern}
-CaptainComission1.18 {loc:Mayak2}
+CaptainComission1.18 {GenQuest.CaptainComission=toOurTavern?city:[GenQuest.CaptainComission.City]/tavern|loc:Mayak2}
 CaptainComission1.19 {-}
 CaptainComission1.20 {-}
 CaptainComission1.21 {-}

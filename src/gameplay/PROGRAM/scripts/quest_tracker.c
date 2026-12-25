@@ -3,6 +3,8 @@
 // Место каждого этапа записано в RESOURCE\INI\texts\russian\QuestTargets.txt:
 //   КВЕСТ.ЗАПИСЬ {вариант|вариант|...}   первый подходящий вариант побеждает, {-} идти некуда
 //   КВЕСТ {название}
+// Что там делать, записано в QuestHints.txt: КВЕСТ.ЗАПИСЬ {<условие> текст|текст}, условия те же,
+// @<поле> и [атрибут] подставляют в текст данные записи и героя, {-} задание закончено
 // Варианты: npc: loc: city:ГОРОД/МЕСТО island: ship:, перед ними условие "атрибут=значение?"
 // (без "=" атрибут просто есть, с "!" впереди его нет). В [] подставляются атрибуты героя,
 // [~ПЕРСОНАЖ.атрибут], [@поле записи] и [#] начало имени записи журнала.
@@ -13,6 +15,8 @@ object QT_NameCache;
 int QT_Generation = 0;
 string QT_Scene = "";
 string QT_RouteKey = "";
+string QT_Notice = "";      // только что полученное задание, о котором сообщаем поверх отслеживаемого
+int QT_NoticeTicks = 0;
 int QT_RouteDoor = -1;
 int QT_RouteQueue[MAX_LOCATIONS];
 int QT_RouteFirst[MAX_LOCATIONS];
@@ -56,13 +60,26 @@ bool QT_CanTrack(string id)
 void QT_OnRecord(string id)
 {
 	string cur = QT_Tracked();
-	if (cur == id) QT_Refresh();
-	if (cur != "" || CheckAttribute(pchar, "QuestTrack.off") || !QT_CanTrack(id)) return;
-	if (QT_Resolve(id)) QT_Track(id);
+	if (cur == id)
+	{
+		QT_Refresh();
+		return;
+	}
+	if (!QT_CanTrack(id)) return;
+	if (cur == "" && !CheckAttribute(pchar, "QuestTrack.off") && QT_Resolve(id))
+	{
+		QT_Track(id);
+		return;
+	}
+	if (QT_Hint(id) == "") return;
+	QT_Notice = id;
+	QT_NoticeTicks = 17; // около двенадцати секунд
+	QT_Refresh();
 }
 
 void QT_OnClose(string id)
 {
+	if (QT_Notice == id) QT_Notice = "";
 	if (CheckAttribute(pchar, "QuestTrack.id") && pchar.QuestTrack.id == id)
 	{
 		DeleteAttribute(pchar, "QuestTrack");
@@ -301,23 +318,85 @@ bool QT_Try(string atom, string id, string refQuest, string user)
 	return false;
 }
 
-// Куда ведёт последняя запись задания. Заполняет QT, false: идти некуда или место неизвестно
-bool QT_Resolve(string id)
+// Последняя запись задания: квест, номер текста и данные для подстановки
+bool QT_LastRecord(string id, ref sRef, ref sText, ref user)
 {
-	string sDate, sText, sRef, user, targets;
-	DeleteAttribute(&QT, "");
-	QT.kind = "";
-	QT.npc = -1;
+	string sDate;
 	if (!CheckAttribute(pchar, "QuestInfo." + id + ".Text")) return false;
 	aref list, rec;
 	makearef(list, pchar.QuestInfo.(id).Text);
 	int n = GetAttributesNum(list);
 	if (n <= 0) return false;
 	rec = GetAttributeN(list, n - 1);
-	GetDateAndText(GetAttributeValue(rec), &sDate, &sText, &sRef);
+	GetDateAndText(GetAttributeValue(rec), &sDate, sText, sRef);
 	if (sRef == "") sRef = id;
 	user = "";
 	if (CheckAttribute(rec, "UserData")) user = rec.UserData;
+	return true;
+}
+
+// Подставляет в текст поля записи @<поле> и атрибуты героя [путь]
+string QT_Fill(string s, string user)
+{
+	int a, b;
+	string value;
+	a = findSubStr(s, "@<", 0);
+	while (a >= 0)
+	{
+		b = findSubStr(s, ">", a);
+		if (b < 0) return s;
+		value = QT_Field(QT_Cut(s, a + 2, b - 1), user);
+		s = QT_Cut(s, 0, a - 1) + value + QT_Cut(s, b + 1, strlen(s) - 1);
+		a = findSubStr(s, "@<", 0);
+	}
+	a = findSubStr(s, "[", 0);
+	while (a >= 0)
+	{
+		b = findSubStr(s, "]", a);
+		if (b < 0) return s;
+		string path = QT_Cut(s, a + 1, b - 1);
+		value = "?";
+		if (CheckAttribute(pchar, path)) value = pchar.(path);
+		s = QT_Cut(s, 0, a - 1) + value + QT_Cut(s, b + 1, strlen(s) - 1);
+		a = findSubStr(s, "[", 0);
+	}
+	return s;
+}
+
+// Что делать на этом шаге; пусто, если подсказки нет
+string QT_Hint(string id)
+{
+	string sRef, sText, user, all, part;
+	int bar, close;
+	if (!QT_LastRecord(id, &sRef, &sText, &user)) return "";
+	all = QT_Lang("QuestHints.txt", sRef + "." + sText);
+	if (all == "-") return "";
+	while (all != "")
+	{
+		bar = findSubStr(all, "|", 0);
+		part = all;
+		if (bar >= 0)
+		{
+			part = QT_Cut(all, 0, bar - 1);
+			all = QT_Cut(all, bar + 1, strlen(all) - 1);
+		}
+		else all = "";
+		if (QT_Cut(part, 0, 0) != "<") return QT_Fill(part, user);
+		close = findSubStr(part, ">", 0);
+		if (close < 0) return "";
+		if (QT_Condition(QT_Cut(part, 1, close - 1))) return QT_Fill(QT_Cut(part, close + 1, strlen(part) - 1), user);
+	}
+	return "";
+}
+
+// Куда ведёт последняя запись задания. Заполняет QT, false: идти некуда или место неизвестно
+bool QT_Resolve(string id)
+{
+	string sText, sRef, user, targets;
+	DeleteAttribute(&QT, "");
+	QT.kind = "";
+	QT.npc = -1;
+	if (!QT_LastRecord(id, &sRef, &sText, &user)) return false;
 	targets = QT_Lang("QuestTargets.txt", sRef + "." + sText);
 	if (targets == "-") return false;
 	while (targets != "")
@@ -384,15 +463,7 @@ string QT_Title(string id)
 	if (CheckAttribute(pchar, "QuestInfo." + id + ".UserData")) user = pchar.QuestInfo.(id).UserData;
 	string title = QT_Lang("QuestTargets.txt", sRef);
 	if (title == "") return "Задание";
-	int a = findSubStr(title, "@<", 0);
-	while (a >= 0)
-	{
-		int b = findSubStr(title, ">", a);
-		if (b < 0) return title;
-		string value = QT_Field(QT_Cut(title, a + 2, b - 1), user);
-		title = QT_Cut(title, 0, a - 1) + value + QT_Cut(title, b + 1, strlen(title) - 1);
-		a = findSubStr(title, "@<", 0);
-	}
+	title = QT_Fill(title, user);
 	int last = strlen(title) - 1;
 	if (QT_Cut(title, last, last) == ".") title = QT_Cut(title, 0, last - 1);
 	return title;
@@ -667,6 +738,20 @@ string QT_Map()
 	return QT_HarbourHint();
 }
 
+// Новое или обновлённое задание, которое не отслеживается: на несколько секунд вместо подписи
+void QT_ShowNotice()
+{
+	if (QT_Notice == "" || !QT_CanTrack(QT_Notice)) return;
+	string head = "Обновлено: ";
+	aref list;
+	makearef(list, pchar.QuestInfo.(QT_Notice).Text);
+	if (GetAttributesNum(list) == 1) head = "Новое задание: ";
+	objQuestMarker.title = head + QT_Title(QT_Notice);
+	objQuestMarker.hint = QT_Hint(QT_Notice);
+	objQuestMarker.place = "отслеживать: правая кнопка мыши в журнале";
+	if (QT_Resolve(QT_Notice)) objQuestMarker.place = QT_TargetName() + " (" + objQuestMarker.place + ")";
+}
+
 void QT_Refresh()
 {
 	if (!IsEntity(&objQuestMarker)) return;
@@ -676,8 +761,10 @@ void QT_Refresh()
 	objQuestMarker.npc = -1;
 	objQuestMarker.title = "";
 	objQuestMarker.place = "";
+	objQuestMarker.hint = "";
 	if (id != "")
 	{
+		objQuestMarker.hint = QT_Hint(id);
 		objQuestMarker.title = QT_Title(id);
 		if (QT_Resolve(id))
 		{
@@ -695,8 +782,14 @@ void QT_Refresh()
 			}
 			if (hint != "") objQuestMarker.place = objQuestMarker.place + " (" + hint + ")";
 		}
-		else objQuestMarker.place = "точное место не известно, подробности в журнале";
+		else
+		{
+			if (objQuestMarker.hint == "") objQuestMarker.place = "точное место не известно, подробности в журнале";
+		}
 	}
+	QT_ShowNotice();
+	// в рукопашной подсказка не заслоняет противников
+	if (QT_Scene == "land" && LAi_IsFightMode(pchar)) objQuestMarker.hint = "";
 	SendMessage(&objQuestMarker, "s", "update");
 }
 
@@ -705,8 +798,9 @@ void QT_Start(string scene)
 	QT_Stop();
 	if (bAbordageStarted) return;
 	QT_Scene = scene;
-	// Лишнее открытие держит оба файла в памяти: метка обновляется чаще раза в секунду
+	// Лишнее открытие держит файлы в памяти: метка обновляется чаще раза в секунду
 	LanguageOpenFile("QuestTargets.txt");
+	LanguageOpenFile("QuestHints.txt");
 	LanguageOpenFile("LocLables.txt");
 	QT_RouteKey = "";
 	QT_RouteDoor = -1;
@@ -740,6 +834,11 @@ void QT_Tick()
 {
 	int generation = GetEventData();
 	if (generation != QT_Generation || QT_Scene == "") return;
+	if (QT_Notice != "" && !dialogRun)
+	{
+		QT_NoticeTicks--;
+		if (QT_NoticeTicks <= 0) QT_Notice = "";
+	}
 	if (QT_Tracked() != "" || sti(objQuestMarker.active) || objQuestMarker.title != "") QT_Refresh();
 	PostEvent("QT_Tick", 700, "l", QT_Generation);
 }

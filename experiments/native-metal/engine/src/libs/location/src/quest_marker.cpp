@@ -4,7 +4,7 @@
 // world map; quest_tracker.c decides where it points.
 //
 // Attributes: active, x, y, z, npc (index of a character to follow on land, -1),
-// title, place, metres, kilometres (unit names), distance (0 hides the number).
+// title, hint (what to do, wrapped), place, metres, kilometres (unit names), distance (0 hides the number).
 // Script messages: "update" re-reads the attributes, "show" 0/1.
 
 #include "quest_marker.h"
@@ -19,6 +19,7 @@
 #include <algorithm>
 #include <cmath>
 #include <string>
+#include <vector>
 
 QuestTargetPoint questTargetPoint;
 
@@ -81,7 +82,10 @@ class QuestMarker : public Entity
     bool withDistance = true;
     int32_t npc = -1;
     CVECTOR target{0.f, 0.f, 0.f};
-    std::string title, place, metres, kilometres;
+    std::string title, hint, place, metres, kilometres;
+    std::vector<std::string> hintLines; // hint broken to wrapWidth
+    float wrapWidth = 0.f;
+    float captionBottom = 0.f; // the pin stays below the caption
 
     std::string Text(const char *name) const
     {
@@ -100,6 +104,11 @@ class QuestMarker : public Entity
                          AttributesPointer->GetAttributeAsFloat("z"));
         title = Text("title");
         place = Text("place");
+        if (const auto text = Text("hint"); text != hint)
+        {
+            hint = text;
+            wrapWidth = 0.f;
+        }
         metres = Text("metres");
         kilometres = Text("kilometres");
         Publish();
@@ -189,22 +198,62 @@ class QuestMarker : public Entity
             DrawMarker(location, view, projection, width, height, scale, line);
     }
 
-    void DrawCaption(float width, float height, float scale, float line) const
+    float TextWidth(const std::string &text, float scale) const
+    {
+        return static_cast<float>(rs->StringWidth(std::string_view(text), font, scale, 0));
+    }
+
+    // Break the hint at spaces; done once per text and screen size.
+    void WrapHint(float available, float scale)
+    {
+        if (wrapWidth == available)
+            return;
+        wrapWidth = available;
+        hintLines.clear();
+        std::string current;
+        for (size_t from = 0; from < hint.size();)
+        {
+            const auto space = std::min(hint.find(' ', from), hint.size());
+            const std::string word = hint.substr(from, space - from);
+            from = space + 1;
+            if (word.empty())
+                continue;
+            const std::string longer = current.empty() ? word : current + ' ' + word;
+            if (!current.empty() && TextWidth(longer, scale) > available)
+            {
+                hintLines.push_back(current);
+                current = word;
+            }
+            else
+                current = longer;
+        }
+        if (!current.empty())
+            hintLines.push_back(current);
+    }
+
+    void DrawCaption(float width, float height, float scale, float line)
     {
         if (font < 0 || title.empty())
             return;
-        const float small = scale * .85f;
-        const float titleWidth = static_cast<float>(rs->StringWidth(std::string_view(title), font, scale, 0));
-        const float placeWidth =
-            place.empty() ? 0.f : static_cast<float>(rs->StringWidth(std::string_view(place), font, small, 0));
-        const float half = std::max(titleWidth, placeWidth) * .5f + line * .7f;
-        const float top = std::round(height * .018f), centre = width * .5f;
-        const float bottom = top + line * (place.empty() ? 1.35f : 2.25f);
+        WrapHint(width * .34f, scale * .9f);
+        const float small = scale * .85f, body = scale * .9f;
+        float widest = std::max(TextWidth(title, scale), place.empty() ? 0.f : TextWidth(place, small));
+        for (const auto &text : hintLines)
+            widest = std::max(widest, TextWidth(text, body));
+        const float half = widest * .5f + line * .7f;
+        // Left of the middle: the message log takes the right half of the top edge.
+        const float top = std::round(height * .018f), centre = width * .41f;
+        const float hintStep = line * .98f;
+        const float placeTop = top + line * 1.2f + hintStep * static_cast<float>(hintLines.size());
+        const float bottom = place.empty() ? placeTop + line * .15f : placeTop + line * 1.05f;
+        captionBottom = bottom;
         Quad(centre - half, top, centre + half, bottom, 0x90100c08);
         Quad(centre - half, bottom, centre + half, bottom + std::max(1.f, height * .0015f), Gold);
         Print(title, centre, top + line * .15f, scale, Gold);
+        for (size_t i = 0; i < hintLines.size(); ++i)
+            Print(hintLines[i], centre, top + line * 1.2f + hintStep * static_cast<float>(i), body, 0xffffffff);
         if (!place.empty())
-            Print(place, centre, top + line * 1.2f, small, 0xffffffff);
+            Print(place, centre, placeTop, small, hintLines.empty() ? 0xffffffff : 0xffd8c8a0);
     }
 
     void DrawMarker(Location *location, const storm_render::Matrix &view, const storm_render::Matrix &projection,
@@ -220,7 +269,7 @@ class QuestMarker : public Entity
             clip[i] = row(projection, eye[0], eye[1], eye[2], eye[3], i);
 
         const float half = std::max(7.f, height * .013f);
-        const float marginX = width * .05f, marginTop = height * .14f, marginBottom = height * .12f;
+        const float marginX = width * .05f, marginTop = std::max(height * .14f, captionBottom + half * 3.f), marginBottom = height * .12f;
         const float cx = width * .5f, cy = height * .5f;
         float x, y;
         bool pinned = false;
