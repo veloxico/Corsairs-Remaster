@@ -42,6 +42,7 @@
 #include "scripts\great_recipe.c"
 #include "scripts\great_recipe_alliance.c"
 #include "scripts\great_recipe_shore.c"
+#include "scripts\quest_tracker.c"
 
 extern void InitBaseCannons();
 extern void InitCharacters();

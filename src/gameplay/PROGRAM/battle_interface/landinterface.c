@@ -97,6 +97,7 @@ void StartBattleLandInterface()
 	Event("evntBLI_Update");
 	Event("evntFindDialogChar");
 	LMM_Start();
+	QT_Start("land");
 }
 
 ref BLI_CheckCommand()
@@ -347,6 +348,7 @@ void EndBattleLandInterface()
 	DelEventHandler("Control Activation","LI_ProcessControlPress");
 
 	LMM_End();
+	QT_Stop();
 	Log_SetActiveAction("Nothing");
 }
 

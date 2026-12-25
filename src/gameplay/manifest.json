@@ -1264,6 +1264,26 @@
       "legacy": [
         "0512802ba0c2288d55d808634d327e712cc3bf6d1e6a4c2d1b7d469b81ed1aac"
       ]
+    },
+    "PROGRAM/interface/questbook.c": {
+      "encoding": "utf-8",
+      "legacy": [
+        "b3f4da45963e6ba5f13ae316ed99050d72e0067557a1c4dd00a28602ac981683"
+      ]
+    },
+    "PROGRAM/scripts/quest_tracker.c": {
+      "encoding": "utf-8",
+      "legacy": []
+    },
+    "RESOURCE/INI/interfaces/QuestBook.ini": {
+      "encoding": "utf-8",
+      "legacy": [
+        "37d21f046552526b98e07ff6f50641c0d3ccd73761d8a8ff2d42e8ed8fca149d"
+      ]
+    },
+    "RESOURCE/INI/texts/russian/QuestTargets.txt": {
+      "encoding": "utf-8",
+      "legacy": []
     }
   }
 }

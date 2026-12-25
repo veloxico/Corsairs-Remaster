@@ -375,6 +375,22 @@ void InitInterface(string iniName)
 		X = worldX + 1000.0;
 		Y = -worldZ + 1000.0;
 	}
+	// куда ведёт отслеживаемое задание
+	float questX, questZ;
+	if (QT_Tracked() != "" && QT_Resolve(QT_Tracked()) && QT_MapPoint(&questX, &questZ))
+	{
+		if (bSeamlessPaperMap)
+		{
+			questX = MapBest_WorldToImgX(questX);
+			questZ = MapBest_WorldToImgY(questZ);
+		}
+		else
+		{
+			questX = questX + 1000.0;
+			questZ = -questZ + 1000.0;
+		}
+		AddImageToImageList("QuestTarget", "ICONS", "noncomplete", questX, questZ - 45, 26, 26);
+	}
 	AddImageToImageList("PShip", "ICONS", "ship class icon", X, Y, 20, 20);
 
 	// Draw live ballistic/guided missile marker when opened mid-flight

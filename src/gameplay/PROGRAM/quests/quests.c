@@ -366,6 +366,7 @@ void AddQuestUserData(string idQuest, string strID, string strData)
 		tmpStr = arCur.UserData;
 	}
 	arCur.UserData = tmpStr + "@<"+strID+">" + strData;
+	QT_OnRecord(idQuest); // место часто записано именно в этих данных
 }
 string usrQuestData;
 ref GetQuestUserData()
@@ -443,6 +444,7 @@ void AddQuestRecordEx(string idQuest,string idReferenceQuest,string idText)
 	}
 	// покраска новой СЖ
 	SetQuestHeaderColor(idQuest, argb(255,255,128,255));
+	QT_OnRecord(idQuest);
 }
 
 // boal метод для инфы  -->
@@ -492,6 +494,7 @@ void CloseQuestHeader(string idQuest)
 	DeleteAttribute(pchar,"QuestInfo."+idQuest);
 	aref newAttr; makearef(newAttr,pchar.QuestInfo.(idQuest));
 	CopyAttributes(newAttr,questRef);
+	QT_OnClose(idQuest);
 }
 bool CheckActiveQuest(string idQuest)
 {
@@ -501,6 +504,7 @@ bool CheckActiveQuest(string idQuest)
 void DeleteQuestHeader(string idQuest)
 {
 	DeleteAttribute(pchar, "QuestInfo."+idQuest);
+	QT_OnClose(idQuest);
 }
 
 //**********************************************************************************

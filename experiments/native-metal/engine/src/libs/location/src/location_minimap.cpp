@@ -14,6 +14,7 @@
 #include "location.h"
 #include "character.h"
 #include "model.h"
+#include "quest_marker.h"
 #include "vma.hpp"
 
 #include <algorithm>
@@ -398,6 +399,28 @@ class LocationMiniMap : public Entity
                              int32_t(box.l), int32_t(box.t), "%s", m.text.c_str());
                 break;
             }
+        }
+
+        // the tracked quest's place, on top of every other mark
+        if (questTargetPoint.active)
+        {
+            float dx, dy;
+            toScreen(questTargetPoint.pos.x, questTargetPoint.pos.z, dx, dy);
+            const float reach = size * .5f - 11.f;
+            const float far = std::max(std::abs(dx), std::abs(dy));
+            if (far > reach)
+                dx *= reach / far, dy *= reach / far;
+            const auto diamond = [&](float half, uint32_t color) {
+                const float x = cx + dx, y = cy + dy;
+                ColorVertex q[4] = {{CVECTOR(x - half, y, 0.f), 1.f, color}, {CVECTOR(x, y - half, 0.f), 1.f, color},
+                                    {CVECTOR(x, y + half, 0.f), 1.f, color}, {CVECTOR(x + half, y, 0.f), 1.f, color}};
+                rs->DrawPrimitiveUP(storm_render::PrimitiveTriangleStrip, ColorVertexFormat, 2, q, sizeof(ColorVertex),
+                                    "battle_only_color");
+            };
+            const float half = std::max(8.f, size * .032f);
+            diamond(half * 1.35f, 0xff000000);
+            diamond(half, 0xffffc83c);
+            diamond(half * .42f, 0xff000000);
         }
 
         // player arrow, relative to the camera

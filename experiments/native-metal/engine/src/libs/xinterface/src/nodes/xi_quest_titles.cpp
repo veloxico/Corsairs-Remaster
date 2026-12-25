@@ -130,6 +130,23 @@ void CXI_QUESTTITLE::Draw(bool bSelected, uint32_t Delta_Time)
         m_rs->DrawPrimitiveUP(storm_render::PrimitiveTriangleStrip, XI_ONLYONETEX_FVF, 2, v, sizeof(XI_ONLYONETEX_VERTEX),
                               "iDinamicPictures");
 
+        // the tracked quest carries the same diamond as its marker in the world
+        if (m_strList[i].tracked)
+        {
+            const float half = m_vertOffset * .26f;
+            const float x = static_cast<float>(m_rect.left) - m_selectOffset * .5f;
+            const float y = static_cast<float>(curY) + m_vertOffset * .5f;
+            XI_NOTEX_VERTEX d[4];
+            const float corner[4][2] = {{-half, 0.f}, {0.f, -half}, {0.f, half}, {half, 0.f}};
+            for (j = 0; j < 4; j++)
+            {
+                d[j].pos = CVECTOR(x + corner[j][0], y + corner[j][1], 1.f);
+                d[j].color = ARGB(255, 255, 200, 60);
+            }
+            m_rs->DrawPrimitiveUP(storm_render::PrimitiveTriangleStrip, XI_NOTEX_FVF, 2, d, sizeof(XI_NOTEX_VERTEX),
+                                  "iRectangle");
+        }
+
         // display lines
         auto curColor = m_strList[i].complete ? m_dwCompleteColor : m_dwNonCompleteColor;
         if (m_strList[i].dwSpecColor != 0)
@@ -190,6 +207,9 @@ int CXI_QUESTTITLE::CommandExecute(int wActCode)
             break;
         case ACTION_SPEEDDOWN:
             core.Event("QuestTopChange", "l", m_allStrings);
+            break;
+        case ACTION_MOUSERCLICK:
+            core.Event("QuestTrack", "l", m_curIdx);
             break;
         case ACTION_MOUSECLICK:
         case ACTION_ACTIVATE:
@@ -358,6 +378,7 @@ void CXI_QUESTTITLE::SetNewTopQuest(ATTRIBUTES *pA, int topNum)
         {
             m_strList[i].lineQuantity = 0;
             m_strList[i].dwSpecColor = 0;
+            m_strList[i].tracked = false;
             auto *pAttr = pA->GetAttributeClass(topNum + i);
             if (pAttr == nullptr)
             {
@@ -366,6 +387,9 @@ void CXI_QUESTTITLE::SetNewTopQuest(ATTRIBUTES *pA, int topNum)
                 continue;
             }
             m_strList[i].dwSpecColor = pAttr->GetAttributeAsDword("color", 0);
+            m_strList[i].tracked = pAttr->GetAttributeAsDword("tracked", 0) != 0;
+            if (m_strList[i].tracked)
+                m_strList[i].dwSpecColor = ARGB(255, 255, 200, 60);
             m_strList[i].complete = pAttr->GetAttributeAsDword("Complete", 0) != 0;
             const char *pTmpQuestRecordID = pAttr->GetAttribute("LogName");
             if (!pTmpQuestRecordID)

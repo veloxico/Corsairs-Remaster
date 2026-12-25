@@ -19,6 +19,7 @@ void InitWmInterface()
 	SetEventHandler("BI_UpdateWmInterface","BI_UpdateWmInterface",0);
 	PostEvent("BI_UpdateWmInterface",1000);
 	SetEventHandler("Control Activation","WM_ProcessControlPress",0); // boal
+	QT_Start("map");
 }
 // boal -->
 void WM_ProcessControlPress()
@@ -46,6 +47,7 @@ void BI_UpdateWmInterface()
 
 void DeleteWmInterface()
 {
+	QT_Stop();
 	DeleteClass(&BattleInterface);
 	DelEventHandler("BI_CommandEndChecking", "WM_CommandEndChecking");
 	DelEventHandler("BI_LaunchCommand", "WM_LaunchCommand");

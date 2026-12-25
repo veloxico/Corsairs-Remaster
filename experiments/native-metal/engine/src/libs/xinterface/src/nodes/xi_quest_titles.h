@@ -57,6 +57,7 @@ class CXI_QUESTTITLE : public CINODE
         int32_t lineQuantity;
         char *name[10];
         bool complete;
+        bool tracked;
         uint32_t dwSpecColor;
     };
 

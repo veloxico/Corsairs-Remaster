@@ -179,6 +179,7 @@ void InitBattleInterface()
 	CreateILogAndActions(LOG_FOR_SEA);
 	Log_SetActiveAction("Nothing");
 	ResetTimeScale(); // boal
+	QT_Start("sea");
 }
 
 ref BI_GetFortRelation()
@@ -353,6 +354,7 @@ void RefreshBattleInterface()
 
 void DeleteBattleInterface()
 {
+	QT_Stop();
     BI_MastRepairCancel();
     ResetTimeScale(); // boal
     
